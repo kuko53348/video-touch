@@ -120,3 +120,5 @@ findings back.
 | 2026-12-17T15:44:52.125Z | video-touch | ✓ | — | — |
 | 2026-12-17T15:46:12.035Z | video-touch | ✓ | — | — |
 | 2026-12-17T15:48:26.490Z | video-touch | ✓ | — | — |
+| 2026-12-17T16:00:07.695Z | video-touch | ✗ | format | FORMAT_NEEDED |
+| 2026-12-17T16:00:14.667Z | video-touch | ✓ | — | — |

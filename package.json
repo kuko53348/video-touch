@@ -1,6 +1,12 @@
 {
   "name": "video-touch",
   "version": "1.0.0",
+  "description": "Descargador de vídeos y música: formatos, listas completas con hilos y pausa.",
+  "homepage": "https://kuko53348.github.io/video-touch/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kuko53348/video-touch.git"
+  },
   "type": "module",
   "scripts": {
     "predev": "flet-box check-api --emit-api && flet-box unpack --all --md",
@@ -16,6 +22,7 @@
     "android:init": "npm run build && cap add android",
     "android:sync": "npm run build && cap sync android && npm run android:icons",
     "android:icons": "node scripts/sync-android-icons.mjs",
+    "app:icons": "node scripts/build-app-icons.mjs",
     "android:open": "cap open android",
     "android:run": "cap run android",
     "android:sign": "flet-box build android --release --sign",

@@ -1,7 +1,9 @@
 {
   "name": "Video Touch",
   "short_name": "Video Touch",
-  "description": "Descarga música y vídeos para verlos sin conexión, construido con Flet-Box",
+  "description": "Descarga música y vídeos de YouTube y más sitios: por formato, listas completas y sin conexión.",
+  "lang": "es",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
