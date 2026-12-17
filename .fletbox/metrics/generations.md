@@ -125,3 +125,43 @@ findings back.
 | 2026-12-17T19:19:48.838Z | video-touch | ✗ | format, structure | FORMAT_NEEDED, SOURCE_OUTSIDE_ROOT, HAND_WRITTEN_DOM |
 | 2026-12-17T19:19:55.401Z | video-touch | ✓ | — | — |
 | 2026-12-17T19:23:26.293Z | video-touch | ✓ | — | — |
+| 2026-12-17T19:26:28.976Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:26:38.481Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:26:44.236Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:26:47.475Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:27:24.573Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:27:28.994Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:27:47.264Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:27:50.841Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:28:05.941Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:28:09.827Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:28:36.032Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:28:39.830Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:28:53.574Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:28:57.639Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:29:17.677Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:29:25.159Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:30:04.962Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:30:09.532Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:30:26.767Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:30:30.268Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:30:42.601Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:30:54.143Z | video-touch | ✗ | syntax, format, api, types | SYNTAX_ERROR, FORMAT_NEEDED, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:30:57.830Z | video-touch | ✗ | syntax, format, api, types | SYNTAX_ERROR, FORMAT_NEEDED, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:34:09.976Z | video-touch | ✗ | syntax, format, api, types | SYNTAX_ERROR, FORMAT_NEEDED, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:34:14.090Z | video-touch | ✗ | syntax, format, api, types | SYNTAX_ERROR, FORMAT_NEEDED, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:34:24.966Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:34:29.285Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:36:20.275Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:36:24.580Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:36:37.059Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:36:40.609Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:37:00.271Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:38:34.371Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:38:39.707Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:39:51.812Z | video-touch | ✓ | — | — |
+| 2026-12-17T19:44:05.874Z | video-touch | ✗ | syntax, api, types, ui | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR, UNLABELED_FIELD |
+| 2026-12-17T19:44:14.262Z | video-touch | ✗ | syntax, api, types, ui | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR, UNLABELED_FIELD |
+| 2026-12-17T19:44:27.683Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:44:31.817Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:45:04.842Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |

@@ -12,6 +12,11 @@ import { openFormatSheet } from '../ui/formatSheet.js';
 import { clipboardInbox, extractLinks } from '../data/linkGrabber.js';
 import { videoRow } from '../ui/videoRow.js';
 import { sectionTitle, tab, pill } from '../ui/components.js';
+const genreOptions = [
+  'Salsa', 'Bachata', 'Merengue', 'Reggaetón', 'Rock', 'Pop',
+  'Hip-Hop', 'R&B', 'Reggae', 'Jazz', 'Blues', 'Metal',
+  'Punk', 'Indie', 'Country', 'Clásica', 'Cristiana', 'Infantil', 'K-Pop', 'Latin'
+];
 
 // Scaffold builds a fresh screen on every route change, so going into a video
 // and coming back would otherwise wipe the search someone just did. Keeping
@@ -586,6 +591,14 @@ export const HomeScreen = () => {
         ),
       }),
       musicaResultsHost,
+
+  const genreDropdown = Dropdown({
+    label: 'Género',
+    options: genreOptions,
+    onPress: (value) => {
+      runMusica(typeof value === "string" ? value : (value?.label ?? value?.value ?? ''));
+    },
+  })
     ],
   });
 
