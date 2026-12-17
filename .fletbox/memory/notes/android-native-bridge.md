@@ -1,0 +1,6 @@
+# Android native plugin bridge
+
+- Fact: on Android, `Capacitor.Plugins.<Plugin>.addListener(event, cb)` returns `{ remove }` **synchronously** (Capacitor 7 `JSExport.getPluginJS` + `native-bridge.js`), while `registerPlugin()`'s proxy returns a Promise. Accept both: `await`, or check `typeof handle.then === "function"` before chaining.
+- Why: chaining `.then` on it (`HomeScreen.js` `sharedText`) threw `addListener(...).then is not a function` at Android boot and the WebView stayed empty; web/verify never see it because `window.Capacitor` is absent. The framework template's `Audio.js` calls `addListener?.()` without `.then`, so this was app code (fixed 2026-12-17).
+- How to apply: whenever app code consumes a Capacitor plugin return, support sync and Promise shapes. Debug an installed APK with `adb forward tcp:9222 localabstract:webview_devtools_remote_$pid` + CDP `Runtime.evaluate` (works even while locked).
+- This Redmi Note 11 (MIUI): `adb shell input` is blocked (`INJECT_EVENTS`), `screencap` is black when the screen sleeps (`document.visibilityState === "hidden"`), and `Page.captureScreenshot` hangs while hidden. A release APK will not install over a debug APK (signature mismatch): uninstall first.

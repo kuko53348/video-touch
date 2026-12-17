@@ -660,32 +660,33 @@ export const HomeScreen = () => {
   const plugin = newPipe();
   let sharedHandle = null;
   if (plugin) {
-    plugin
-      .getSharedText?. ()
-      .then((result) => {
-        const text = result?.text;
-        if (text) {
-          urlText = text;
-          homeState.urlText = text;
-          urlField.setValue?. (text);
-          void analyze(text);
-        }
-      })
-      .catch (() => {});
-    plugin
-      .addListener?. ('sharedText', (event) => {
-        const text = event?.text;
-        if (text) {
-          urlText = text;
-          homeState.urlText = text;
-          urlField.setValue?. (text);
-          void analyze(text);
-        }
-      })
-      .then((handle) => {
-        sharedHandle = handle;
-      })
-      .catch (() => {});
+    const useShared = (result) => {
+      const text = result?.text;
+      if (text) {
+        urlText = text;
+        homeState.urlText = text;
+        urlField.setValue?. (text);
+        void analyze(text);
+      }
+    };
+    const pendingShared = plugin.getSharedText?. ();
+    if (pendingShared && typeof pendingShared.then === 'function') {
+      pendingShared.then(useShared).catch (() => {});
+    } else {
+      useShared(pendingShared);
+    }
+    // Capacitor Android's plugin JS returns { remove } synchronously while
+    // the registerPlugin proxy returns a Promise; accept both shapes.
+    const handle = plugin.addListener?. ('sharedText', useShared);
+    if (handle && typeof handle.then === 'function') {
+      handle
+        .then((resolved) => {
+          sharedHandle = resolved;
+        })
+        .catch (() => {});
+    } else {
+      sharedHandle = handle || null;
+    }
   }
   downloader
     .trending()

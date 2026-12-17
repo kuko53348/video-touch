@@ -11,3 +11,4 @@ Read this at the start of every session; open the files it points at.
 - [Pro downloader plan](notes/pro-downloader-plan.md) — 4 phases for the full downloader; phase 1 (queue/capture) + listas/hilos/pausa done, formats next
 - [Web HD choice replay](notes/web-hd-choice-replay.md) — web HD downloads must keep `ytPair`/`ytFormatId` in `choiceOfEntry` or fetch(undefined) → 404
 - [App icon and README](notes/app-icon.md) — `npm run app:icons` draws the yellow download-disc icon; `assets/logo.png` stays a transparent mark; real metadata + Pages URL live in `index.html`/`fletbox.config.json`
+- [Android native plugin bridge](notes/android-native-bridge.md) — `Capacitor.Plugins.*.addListener()` returns `{ remove }` synchronously on Android; never chain `.then` on it (crashed Android boot)

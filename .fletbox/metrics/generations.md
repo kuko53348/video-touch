@@ -122,3 +122,6 @@ findings back.
 | 2026-12-17T15:48:26.490Z | video-touch | ✓ | — | — |
 | 2026-12-17T16:00:07.695Z | video-touch | ✗ | format | FORMAT_NEEDED |
 | 2026-12-17T16:00:14.667Z | video-touch | ✓ | — | — |
+| 2026-12-17T19:19:48.838Z | video-touch | ✗ | format, structure | FORMAT_NEEDED, SOURCE_OUTSIDE_ROOT, HAND_WRITTEN_DOM |
+| 2026-12-17T19:19:55.401Z | video-touch | ✓ | — | — |
+| 2026-12-17T19:23:26.293Z | video-touch | ✓ | — | — |
