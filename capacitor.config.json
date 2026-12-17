@@ -1,0 +1,10 @@
+{
+  "appId": "com.fletbox.video.touch",
+  "appName": "video-touch",
+  "webDir": "www",
+  "backgroundColor": "#18181b",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https"
+  }
+}

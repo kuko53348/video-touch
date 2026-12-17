@@ -1,0 +1,116 @@
+# Generations
+
+The log of every `npm run verify` run in this app, newest last. One row per
+run: when it happened, whether the gates were green, which gates failed and
+which codes they reported.
+
+A **generation** is a run of consecutive failing rows that ends at the first
+green one — the rows before it are the corrections that were needed. A green
+row that follows a green row is a generation that needed none.
+
+**The north metric** is the share of generations whose *first* run was green:
+the code that passed the gate with no correction at all. It is measured by
+`npm run metrics`, which also prints the three failures that recurred most
+often and the rule each one should belong to. That list is the loop: a code
+that keeps coming back and has no rule behind it is a rule that has not been
+written yet.
+
+## Gate defects
+
+A code listed here was reported by the gate, not by the code it checked. The
+window is the first and the last day it accounts for, so the runs inside it
+count as passed and never feed the rule loop: that is the framework's debt,
+not a correction this app needed. `Fixed` empty (`—`) means the defect is
+still open. A run after `Fixed` counts again — a defect that comes back is
+this app's finding until the window is reopened. Remove a row to hand its
+findings back.
+
+| Code | Seen | Fixed | Where |
+| --- | --- | --- | --- |
+
+| When | Project | Result | Gates | Codes |
+| --- | --- | --- | --- | --- |
+| 2026-12-15T15:49:29.238Z | video-touch | ✗ | format, api | FORMAT_NEEDED, UNKNOWN_PROP |
+| 2026-12-15T15:49:44.346Z | video-touch | ✓ | — | — |
+| 2026-12-15T15:55:27.324Z | video-touch | ✓ | — | — |
+| 2026-12-15T15:57:35.625Z | video-touch | ✓ | — | — |
+| 2026-12-15T15:58:18.546Z | video-touch | ✓ | — | — |
+| 2026-12-15T15:59:08.913Z | video-touch | ✓ | — | — |
+| 2026-12-15T16:02:23.774Z | video-touch | ✓ | — | — |
+| 2026-12-15T16:06:28.456Z | video-touch | ✓ | — | — |
+| 2026-12-15T16:11:02.877Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:05:47.283Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:07:01.260Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:07:27.407Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:08:33.383Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:08:49.811Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:09:23.523Z | video-touch | ✗ | ui | OFF_SCALE_SPACING |
+| 2026-12-15T20:09:38.234Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:10:18.763Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:11:18.978Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:12:22.112Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:13:31.610Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:14:19.222Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:17:27.312Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:18:42.382Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:21:03.075Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:24:35.984Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:25:37.947Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:26:39.108Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:28:23.067Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:37:55.802Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:42:07.022Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:43:05.740Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:44:47.066Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:49:02.970Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:51:56.187Z | video-touch | ✓ | — | — |
+| 2026-12-15T20:54:29.439Z | video-touch | ✓ | — | — |
+| 2026-12-15T21:02:39.672Z | video-touch | ✗ | types | TYPE_ERROR |
+| 2026-12-15T21:03:10.930Z | video-touch | ✓ | — | — |
+| 2026-12-15T21:04:00.164Z | video-touch | ✓ | — | — |
+| 2026-12-15T21:06:16.006Z | video-touch | ✓ | — | — |
+| 2026-12-15T21:07:00.043Z | video-touch | ✓ | — | — |
+| 2026-12-15T21:08:36.156Z | video-touch | ✓ | — | — |
+| 2026-12-15T21:08:58.138Z | video-touch | ✓ | — | — |
+| 2026-12-15T21:09:04.695Z | video-touch | ✓ | — | — |
+| 2026-12-15T21:09:54.157Z | video-touch | ✓ | — | — |
+| 2026-12-15T22:34:02.413Z | video-touch | ✗ | format | FORMAT_NEEDED |
+| 2026-12-15T22:35:49.142Z | video-touch | ✓ | — | — |
+| 2026-12-15T22:41:38.075Z | video-touch | ✗ | types | TYPE_ERROR |
+| 2026-12-15T22:42:15.288Z | video-touch | ✓ | — | — |
+| 2026-12-15T22:47:34.574Z | video-touch | ✓ | — | — |
+| 2026-12-15T22:51:36.992Z | video-touch | ✗ | ui | OFF_SCALE_SPACING |
+| 2026-12-15T22:51:51.355Z | video-touch | ✓ | — | — |
+| 2026-12-15T22:58:22.564Z | video-touch | ✗ | types | TYPE_ERROR |
+| 2026-12-15T23:00:09.781Z | video-touch | ✗ | api, types | MODULE_NOT_FOUND, TYPE_ERROR |
+| 2026-12-15T23:55:35.941Z | video-touch | ✓ | — | — |
+| 2026-12-16T00:06:45.316Z | video-touch | ✓ | — | — |
+| 2026-12-16T00:15:16.502Z | video-touch | ✓ | — | — |
+| 2026-12-16T00:24:20.178Z | video-touch | ✓ | — | — |
+| 2026-12-16T00:28:17.760Z | video-touch | ✓ | — | — |
+| 2026-12-16T00:44:28.388Z | video-touch | ✗ | ui | LOW_CONTRAST |
+| 2026-12-16T00:45:15.874Z | video-touch | ✓ | — | — |
+| 2026-12-16T00:55:41.704Z | video-touch | ✓ | — | — |
+| 2026-12-16T01:03:32.379Z | video-touch | ✓ | — | — |
+| 2026-12-16T01:06:07.037Z | video-touch | ✓ | — | — |
+| 2026-12-16T01:25:03.524Z | video-touch | ✗ | format | FORMAT_NEEDED |
+| 2026-12-16T01:25:26.900Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-16T01:25:30.643Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-16T01:26:08.123Z | video-touch | ✓ | — | — |
+| 2026-12-16T01:42:19.124Z | video-touch | ✗ | syntax, lint, format, types | SYNTAX_ERROR, NO_FINAL_NL, FORMAT_NEEDED, TYPE_ERROR |
+| 2026-12-16T01:42:24.594Z | video-touch | ✗ | syntax, lint, format, types | SYNTAX_ERROR, NO_FINAL_NL, FORMAT_NEEDED, TYPE_ERROR |
+| 2026-12-16T01:42:28.537Z | video-touch | ✗ | syntax, lint, format, types | SYNTAX_ERROR, NO_FINAL_NL, FORMAT_NEEDED, TYPE_ERROR |
+| 2026-12-16T01:42:32.226Z | video-touch | ✗ | syntax, lint, format, types | SYNTAX_ERROR, NO_FINAL_NL, FORMAT_NEEDED, TYPE_ERROR |
+| 2026-12-16T01:42:48.585Z | video-touch | ✗ | format, api, types | FORMAT_NEEDED, MISSING_EXPORT, TYPE_ERROR |
+| 2026-12-16T01:42:53.419Z | video-touch | ✗ | format, api, types | FORMAT_NEEDED, MISSING_EXPORT, TYPE_ERROR |
+| 2026-12-16T01:42:59.655Z | video-touch | ✗ | api, types | MISSING_EXPORT, TYPE_ERROR |
+| 2026-12-16T01:43:03.541Z | video-touch | ✗ | api, types | MISSING_EXPORT, TYPE_ERROR |
+| 2026-12-16T01:47:37.624Z | video-touch | ✓ | — | — |
+| 2026-12-16T01:47:57.272Z | video-touch | ✓ | — | — |
+| 2026-12-16T20:50:07.356Z | video-touch | ✓ | — | — |
+| 2026-12-16T22:23:28.447Z | video-touch | ✓ | — | — |
+| 2026-12-16T22:27:46.200Z | video-touch | ✓ | — | — |
+| 2026-12-16T22:55:54.365Z | video-touch | ✓ | — | — |
+| 2026-12-17T15:18:38.448Z | video-touch | ✗ | format, ui | FORMAT_NEEDED, UNLABELED_FIELD |
+| 2026-12-17T15:18:51.489Z | video-touch | ✓ | — | — |
+| 2026-12-17T15:26:50.876Z | video-touch | ✓ | — | — |

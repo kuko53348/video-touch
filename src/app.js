@@ -1,0 +1,102 @@
+// app.js — Video Touch: paste a link, pick a format, download it, keep it
+// in your library. The native half (extraction + download) is the NewPipe
+// plugin; this shell is routing and chrome only.
+import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, colors, ensureErrorReporter, applyAccentPreference } from 'flet-box';
+// Registers this app's design tokens. Without it every screen paints
+// with the framework's own palette, and the file that looks like the design
+// system is decoration.
+import './database/themes.js';
+import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
+import { backgroundGradient } from './database/backgrounds.js';
+import { PreferencesScreen } from './screens/PreferencesScreen.js';
+import { Sidebar, sidebarWidth } from './ui/Sidebar.js';
+import { HomeScreen } from './screens/HomeScreen.js';
+import { DownloadsScreen } from './screens/DownloadsScreen.js';
+import { DownloadSettingsScreen } from './screens/DownloadSettingsScreen.js';
+import { clipboardInbox } from './data/linkGrabber.js';
+import { LibraryScreen } from './screens/LibraryScreen.js';
+import { PlayerScreen } from './screens/PlayerScreen.js';
+import { VideoScreen } from './screens/VideoScreen.js';
+
+// Fill appInfo.js with the repositories this project lives in: the error
+// report offers this app's tracker and FletBox's own.
+ensureErrorReporter({
+    githubRepo: APP_REPO,
+    frameworkRepo: FRAMEWORK_REPO,
+    appName: APP_NAME,
+    appVersion: APP_VERSION
+});
+
+// The app's brand is the yellow family (the accent mechanism, not a hex:
+// `colors.primary` / `colors.onPrimary` carry it everywhere). A reader who
+// already picked another accent in Settings keeps their choice.
+applyAccentPreference('yellow');
+
+const TABS = [
+    { icon: 'home', label: 'Inicio', route: '/', match: (path) => path === '/' },
+    { icon: 'download', label: 'Descargas', route: '/descargas', match: (path) => path.startsWith('/descargas') },
+    { icon: 'library', label: 'Biblioteca', route: '/biblioteca', match: (path) => path.startsWith('/biblioteca') || path.startsWith('/ver') },
+    { icon: 'settings', label: 'Ajustes', route: '/ajustes', match: (path) => path.startsWith('/ajustes') },
+];
+
+const BottomNav = () => {
+    const path = getCurrentPath() || '/';
+    return Row({
+        id: 'bottom-nav',
+        width: '100%',
+        bgColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        // Scaffold only pads the bottom when it has no bar of its own: this
+        // custom bar carries the home-indicator inset itself. The row has no
+        // fixed height, so the padding adds below the tabs instead of
+        // squeezing them.
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        flexShrink: 0,
+        children: TABS.map((tab) => {
+            const active = tab.match(path);
+            return Container({
+                id: tab.route === '/descargas' ? 'nav-downloads' : undefined,
+                flex: 1,
+                paddingTop: 8,
+                paddingBottom: 8,
+                gap: 4,
+                alignItems: 'center',
+                cursor: 'pointer',
+                'aria-label': tab.label,
+                onPress: () => goTo(tab.route),
+                children: [
+                    Icon({ name: tab.icon, size: 22, color: active ? colors.primary : colors.textSecondary }),
+                    Text({ text: tab.label, size: 12, weight: active ? '700' : '500', color: active ? colors.primary : colors.textSecondary }),
+                ],
+            });
+        }),
+    });
+};
+
+runApp(
+    Scaffold({
+        // The background preset the Settings screen writes, bound reactively.
+        gradient: backgroundGradient(),
+        routes: {
+            '/': HomeScreen,
+            '/descargas/ajustes': DownloadSettingsScreen,
+            '/descargas': DownloadsScreen,
+            '/biblioteca': LibraryScreen,
+            '/ver/:id': PlayerScreen,
+            '/video/:id': VideoScreen,
+            '/ajustes': PreferencesScreen
+        },
+        bottomBar: () => BottomNav(),
+        // The same destinations as the bottom bar, in a CollapsibleSideBar.
+        // The Scaffold is adaptive (default): below `lg` the tabs, from `lg`
+        // the sidebar, reevaluated on every breakpoint change.
+        leftNavBar: () => Sidebar({ items: TABS }),
+        leftNavBarWidth: sidebarWidth()
+    }),
+    'root'
+);
+
+// The clipboard monitor is opt-in (Descargas → Ajustes de descargas): this
+// call only starts it when that preference is already on.
+clipboardInbox.sync();
