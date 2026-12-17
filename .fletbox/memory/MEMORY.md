@@ -8,4 +8,5 @@ Read this at the start of every session; open the files it points at.
 - [Input as a pill](notes/input-pill.md) — iconLeft/iconRight, why bgColor on Input draws a square behind the pill, centered hero
 - [Container centering](notes/container-centering.md) — fixed-height Containers hug children at the top unless alignItems/justifyContent center them (pill chips)
 - [Adaptive sidebar](notes/adaptive-sidebar.md) — video-touch shell: leftNavBar + bottomBar, Scaffold switches at lg
-- [Pro downloader plan](notes/pro-downloader-plan.md) — 4 phases for the full downloader; phase 1 (queue/capture) done, phase 2 next
+- [Pro downloader plan](notes/pro-downloader-plan.md) — 4 phases for the full downloader; phase 1 (queue/capture) + listas/hilos/pausa done, formats next
+- [Web HD choice replay](notes/web-hd-choice-replay.md) — web HD downloads must keep `ytPair`/`ytFormatId` in `choiceOfEntry` or fetch(undefined) → 404

@@ -16,6 +16,7 @@ import { DownloadSettingsScreen } from './screens/DownloadSettingsScreen.js';
 import { clipboardInbox } from './data/linkGrabber.js';
 import { LibraryScreen } from './screens/LibraryScreen.js';
 import { PlayerScreen } from './screens/PlayerScreen.js';
+import { PlaylistsScreen } from './screens/PlaylistsScreen.js';
 import { VideoScreen } from './screens/VideoScreen.js';
 
 // Fill appInfo.js with the repositories this project lives in: the error
@@ -33,7 +34,12 @@ ensureErrorReporter({
 applyAccentPreference('yellow');
 
 const TABS = [
-    { icon: 'home', label: 'Inicio', route: '/', match: (path) => path === '/' },
+    {
+        icon: 'home',
+        label: 'Inicio',
+        route: '/',
+        match: (path) => path === '/' || path.startsWith('/listas')
+    },
     { icon: 'download', label: 'Descargas', route: '/descargas', match: (path) => path.startsWith('/descargas') },
     { icon: 'library', label: 'Biblioteca', route: '/biblioteca', match: (path) => path.startsWith('/biblioteca') || path.startsWith('/ver') },
     { icon: 'settings', label: 'Ajustes', route: '/ajustes', match: (path) => path.startsWith('/ajustes') },
@@ -82,6 +88,7 @@ runApp(
             '/': HomeScreen,
             '/descargas/ajustes': DownloadSettingsScreen,
             '/descargas': DownloadsScreen,
+            '/listas': PlaylistsScreen,
             '/biblioteca': LibraryScreen,
             '/ver/:id': PlayerScreen,
             '/video/:id': VideoScreen,

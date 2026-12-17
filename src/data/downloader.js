@@ -781,6 +781,11 @@ const choiceOfEntry = (entry) => {
       videoStream: { url: entry.hdVideoUrl },
       audioStream: { url: entry.hdAudioUrl },
       size: entry.choiceSize,
+      mime: entry.mime,
+      // The web engine runs yt-dlp from the same format pair; dropping these
+      // here left the browser with no URL to fetch (a 404 every HD retry).
+      ytFormatId: entry.ytFormatId || null,
+      ytPair: entry.ytPair || null,
     };
   }
   return {
@@ -827,11 +832,16 @@ const failedEntry = (id, error) => {
   const attempts = Number(entry.attempts) || 0;
   if (attempts < autoRetryNow()) {
     const delay = Math.min(30000, 2000 * (attempts + 1));
+    // A transfer that failed while the reader had it paused stays held:
+    // resuming puts it back in the queue instead of starting it behind a
+    // "paused" label (a whole list paused must not keep downloading).
+    const held = entry.status === 'paused';
     patchEntry(id, {
-      status: 'queued',
+      status: held ? 'paused' : 'queued',
+      heldFromQueue: held ? true : entry.heldFromQueue,
       attempts: attempts + 1,
       error: message,
-      retryAt: Date.now() + delay,
+      retryAt: held ? null : Date.now() + delay,
       progress: 0,
       speed: 0,
       received: 0,
@@ -937,6 +947,7 @@ const launch = (id) => {
     etaSec: null,
     error: null,
     retryAt: null,
+    heldFromQueue: false,
   });
   const live = state.entries.find((item) => item.id === id);
   if (live) runEntry(live);
@@ -1275,10 +1286,17 @@ export const downloader = {
     pump();
   },
 
-  /** Holds a running transfer without losing what it already has. */
+  /** Holds a running transfer (or a waiting one) without losing what it has. */
   pauseDownload(id) {
     const entry = state.entries.find((item) => item.id === id);
-    if (!entry || entry.status !== 'downloading' || !entry.pausable) return;
+    if (!entry) return;
+    // A queued entry (e.g. a retry waiting its turn in a paused list) is
+    // taken out of the queue; resumeDownload puts it back there.
+    if (entry.status === 'queued') {
+      patchEntry(id, { status: 'paused', heldFromQueue: true, retryAt: null });
+      return;
+    }
+    if (entry.status !== 'downloading' || !entry.pausable) return;
     setPaused(id, true);
     try {
       newPipe()?.pause?. ({ id });
@@ -1292,6 +1310,11 @@ export const downloader = {
   resumeDownload(id) {
     const entry = state.entries.find((item) => item.id === id);
     if (!entry || entry.status !== 'paused') return;
+    if (entry.heldFromQueue) {
+      patchEntry(id, { status: 'queued', heldFromQueue: false });
+      pump();
+      return;
+    }
     setPaused(id, false);
     try {
       newPipe()?.resume?. ({ id });
@@ -1318,6 +1341,7 @@ export const downloader = {
       speed: 0,
       received: 0,
       etaSec: null,
+      heldFromQueue: false,
     });
     pump();
     return state.entries.find((item) => item.id === id) || null;
@@ -1337,7 +1361,17 @@ export const downloader = {
     patchEntries(
       failed.map((entry) => [
         entry.id,
-        { status: 'queued', attempts: 0, error: null, retryAt: null, progress: 0, speed: 0, received: 0, etaSec: null },
+        {
+          status: 'queued',
+          attempts: 0,
+          error: null,
+          retryAt: null,
+          progress: 0,
+          speed: 0,
+          received: 0,
+          etaSec: null,
+          heldFromQueue: false,
+        },
       ]),
     );
     pump();

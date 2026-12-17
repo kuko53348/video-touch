@@ -48,10 +48,10 @@ export const DownloadSettingsScreen = () => {
     contentHost.update({
       children: [
         section(
-          'Descargas a la vez',
-          `Hasta ${prefs.concurrency} transferencias al mismo tiempo; el resto espera en cola y empieza solo al liberarse un hueco.`,
+          'Hilos de descarga',
+          `Hasta ${prefs.concurrency} ${prefs.concurrency === 1 ? 'descarga' : 'descargas'} a la vez (${prefs.concurrency} ${prefs.concurrency === 1 ? 'hilo' : 'hilos'}); el resto espera en cola y empieza solo al liberarse un hueco.`,
           CONCURRENCY_CHOICES.map((count) =>
-            option(String(count), prefs.concurrency === count, () => downloadPrefs.set({ concurrency: count })),
+            option(count === 1 ? '1 hilo' : `${count} hilos`, prefs.concurrency === count, () => downloadPrefs.set({ concurrency: count })),
           ),
         ),
         section(
@@ -126,7 +126,7 @@ export const DownloadSettingsScreen = () => {
         children: [
           Text({ text: 'Descargas', size: 24, weight: '700', color: colors.text }),
           Text({
-            text: 'Cómo se comporta la cola: a la vez, velocidad, reintentos y captura de enlaces.',
+            text: 'Cómo se comporta la cola: hilos de descarga, velocidad, reintentos y captura de enlaces.',
             size: 14,
             color: colors.textSecondary,
           }),

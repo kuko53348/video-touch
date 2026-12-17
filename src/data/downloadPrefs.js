@@ -7,7 +7,7 @@ import { getData, saveData } from 'flet-box';
 
 const KEY = 'vt.downloadPrefs.v1';
 
-export const CONCURRENCY_CHOICES = [1, 2, 3, 4];
+export const CONCURRENCY_CHOICES = [1, 2, 3, 4, 6, 8];
 export const SPEED_CHOICES = [
   { kbps: 0, label: 'Sin límite' },
   { kbps: 1024, label: '1 MB/s' },
@@ -36,7 +36,7 @@ const readStored = () => {
 const stored = readStored();
 
 let state = {
-  concurrency: clampInt(stored.concurrency, 1, 4, DEFAULTS.concurrency),
+  concurrency: clampInt(stored.concurrency, 1, 8, DEFAULTS.concurrency),
   speedLimitKbps: clampInt(stored.speedLimitKbps, 0, 102400, DEFAULTS.speedLimitKbps),
   autoRetry: clampInt(stored.autoRetry, 0, 3, DEFAULTS.autoRetry),
   clipboardWatch: Boolean(stored.clipboardWatch),
@@ -55,7 +55,7 @@ export const downloadPrefs = {
   /** Merges one or more settings; returns the sanitized result. */
   set(patch = {}) {
     state = {
-      concurrency: clampInt(patch.concurrency ?? state.concurrency, 1, 4, state.concurrency),
+      concurrency: clampInt(patch.concurrency ?? state.concurrency, 1, 8, state.concurrency),
       speedLimitKbps: clampInt(patch.speedLimitKbps ?? state.speedLimitKbps, 0, 102400, state.speedLimitKbps),
       autoRetry: clampInt(patch.autoRetry ?? state.autoRetry, 0, 3, state.autoRetry),
       clipboardWatch: patch.clipboardWatch === undefined ? state.clipboardWatch : Boolean(patch.clipboardWatch),
@@ -70,7 +70,7 @@ export const downloadPrefs = {
   },
 };
 
-/** How many transfers may run at the same time. */
+/** How many download threads (transfers at the same time) may run. */
 export const concurrencyNow = () => state.concurrency;
 
 /** Bytes per second the web reader may take, or 0 for no ceiling. */

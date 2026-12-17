@@ -4,6 +4,8 @@
 import { Column, Row, Container, Text, Icon, Input, Button, Chip, goTo, colors } from 'flet-box';
 import { downloader, parseYouTubeId } from '../data/downloader.js';
 import { playlistQueue } from '../data/playlistQueue.js';
+import { playlists } from '../data/playlists.js';
+import { concurrencyNow } from '../data/downloadPrefs.js';
 import { newPipe } from '../data/native.js';
 import { setPreview } from '../data/preview.js';
 import { openFormatSheet } from '../ui/formatSheet.js';
@@ -221,6 +223,8 @@ export const HomeScreen = () => {
     }
     const status = playlistQueue.status();
     if (status.active) {
+      const threadsLabel = status.threads > 1 ? ` · ${status.threads} hilos` : '';
+      const failedLabel = status.failed ? ` · ${status.failed} fallidos` : '';
       playlistActionHost.update({
         children: [
           Row({
@@ -228,14 +232,43 @@ export const HomeScreen = () => {
             gap: 8,
             alignItems: 'center',
             children: [
-              Icon({ name: 'progress_activity', size: 20, color: colors.primary }),
+              Icon({ name: status.paused ? 'pause_circle' : 'progress_activity', size: 20, color: colors.primary }),
               Text({
-                text: `Descargando ${status.done}/${status.total}${status.currentTitle ? ` · ${status.currentTitle}` : ''}`,
+                text: `${status.paused ? 'En pausa' : 'Descargando'} ${status.done}/${status.total}${threadsLabel}${failedLabel}${status.currentTitle ? ` · ${status.currentTitle}` : ''}`,
                 size: 14,
                 color: colors.textSecondary,
                 flex: 1,
                 lineClamp: 1,
               }),
+            ],
+          }),
+          Row({
+            width: '100%',
+            gap: 8,
+            wrap: 'wrap',
+            alignItems: 'center',
+            children: [
+              status.paused
+                ? Button({
+                    text: 'Continuar',
+                    icon: 'play_arrow',
+                    variant: 'outlined',
+                    color: colors.primary,
+                    borderColor: colors.border,
+                    height: 40,
+                    borderRadius: 999,
+                    onPress: () => playlistQueue.resume(),
+                  })
+                : Button({
+                    text: 'Pausar',
+                    icon: 'pause',
+                    variant: 'outlined',
+                    color: colors.text,
+                    borderColor: colors.border,
+                    height: 40,
+                    borderRadius: 999,
+                    onPress: () => playlistQueue.pause(),
+                  }),
               Button({
                 text: 'Detener',
                 icon: 'stop',
@@ -254,15 +287,31 @@ export const HomeScreen = () => {
     }
     playlistActionHost.update({
       children: [
-        Button({
-          text: status.done > 0 ? `Descargar todo otra vez (${status.total})` : 'Descargar todo',
-          icon: 'download',
-          variant: 'filled',
-          bgColor: colors.primary,
-          color: colors.onPrimary,
-          height: 40,
-          borderRadius: 999,
-          onPress: () => void playlistQueue.start(playlist.entries),
+        Row({
+          width: '100%',
+          gap: 8,
+          wrap: 'wrap',
+          alignItems: 'center',
+          children: [
+            Button({
+              text: status.done > 0 ? `Descargar todo otra vez (${status.total})` : 'Descargar todo',
+              icon: 'download',
+              variant: 'filled',
+              bgColor: colors.primary,
+              color: colors.onPrimary,
+              height: 40,
+              borderRadius: 999,
+              onPress: () => void playlistQueue.start(playlist.entries),
+            }),
+            Chip({
+              label: `${concurrencyNow()} ${concurrencyNow() === 1 ? 'hilo' : 'hilos'}`,
+              icon: 'tune',
+              variant: 'outlined',
+              color: colors.textSecondary,
+              borderColor: colors.border,
+              onPress: () => goTo('/descargas/ajustes'),
+            }),
+          ],
         }),
       ],
     });
@@ -271,7 +320,6 @@ export const HomeScreen = () => {
   const unsubscribePlaylist = playlistQueue.subscribe(() => {
     if (playlistActionHost.isConnected) paintPlaylistAction();
   });
-  if (typeof playlistHost.onUnmount === 'function') playlistHost.onUnmount(unsubscribePlaylist);
 
   const paintPlaylist = (list) => {
     playlist = list;
@@ -323,6 +371,7 @@ export const HomeScreen = () => {
     paintStatus();
     if (!result) return;
     if (result.playlist) {
+      playlists.remember(result.playlist);
       paintPlaylist(result.playlist);
       return;
     }
@@ -566,14 +615,21 @@ export const HomeScreen = () => {
   masHost.update({
     children: [
       masRow('download', 'Descargas', '/descargas'),
+      masRow('playlist_play', 'Listas', '/listas'),
       masRow('library', 'Biblioteca', '/biblioteca'),
       masRow('settings', 'Ajustes', '/ajustes'),
     ],
   });
 
   // Restore the previous visit (coming back from a video or another tab):
-  // the same input text, results, playlist and active tab.
-  if (playlist) paintPlaylist(playlist);
+  // the same input text, results, playlist and active tab. A list opened
+  // from the "Listas" screen wins over whatever playlist was here before.
+  const pendingPlaylist = playlists.takePending();
+  if (pendingPlaylist) {
+    paintPlaylist(pendingPlaylist);
+  } else if (playlist) {
+    paintPlaylist(playlist);
+  }
   if (trendingItems.length) paintTrending(trendingItems);
   if (musicaItems.length) musicaResultsHost.update({ children: musicaItems.map((item) => resultRow(item)) });
   paintMode();

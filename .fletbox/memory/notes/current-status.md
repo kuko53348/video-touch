@@ -24,4 +24,6 @@
 
 **Phase 1 of the pro downloader (2026-12-17):** queue scheduler (concurrency/priority/auto-retry/speed limit/queue pause), download settings at `/descargas/ajustes`, clipboard capture in Home — browser-verified; see [pro-downloader-plan](pro-downloader-plan.md) for the remaining phases.
 
-**Updated:** 2026-12-16 · Ajustes appearance picks (icons/nav/tab/app bar) apply live and persist across reloads; 2026-12-15 · Home state persistence + 28 genre chips; sizes on all formats; engine prepare progress; Biblioteca menus.
+**Lists + threads + pause (2026-12-17):** lists are remembered in `vt.playlists.v1` and shown at `/listas` (from Más → Listas) with Ver / Descargar todo / Quitar; bulk download runs with as many threads as «Hilos de descarga» (1–8, default 3; settings and Home chip); a running list can be paused (held transfers and queued retries stay put), continued and stopped; the list header shows progress + threads. Browser-verified with the 182-video list. Web HD downloads fixed (replayed `ytPair` for HD entries). See [Web HD choice replay](web-hd-choice-replay.md).
+
+**Updated:** 2026-12-17 · Lists view + whole-list download with threads/pause; 2026-12-16 · Ajustes appearance picks (icons/nav/tab/app bar) apply live and persist across reloads; 2026-12-15 · Home state persistence + 28 genre chips; sizes on all formats; engine prepare progress; Biblioteca menus.

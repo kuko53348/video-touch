@@ -114,3 +114,9 @@ findings back.
 | 2026-12-17T15:18:38.448Z | video-touch | ✗ | format, ui | FORMAT_NEEDED, UNLABELED_FIELD |
 | 2026-12-17T15:18:51.489Z | video-touch | ✓ | — | — |
 | 2026-12-17T15:26:50.876Z | video-touch | ✓ | — | — |
+| 2026-12-17T15:38:01.525Z | video-touch | ✗ | format | FORMAT_NEEDED |
+| 2026-12-17T15:38:12.506Z | video-touch | ✓ | — | — |
+| 2026-12-17T15:42:59.745Z | video-touch | ✓ | — | — |
+| 2026-12-17T15:44:52.125Z | video-touch | ✓ | — | — |
+| 2026-12-17T15:46:12.035Z | video-touch | ✓ | — | — |
+| 2026-12-17T15:48:26.490Z | video-touch | ✓ | — | — |
