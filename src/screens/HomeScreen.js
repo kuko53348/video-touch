@@ -747,7 +747,7 @@ export const HomeScreen = () => {
     window.open(url, '_blank', 'noopener');
   };
 
-  const sourceRowHost = Row({ width: 'max-content', gap: 8, paddingTop: 4 });
+  const sourceRowHost = Row({ width: 'max-content', gap: 8 });
   const sourceTabsHost = Container({ width: '100%', overflowX: 'auto', visible: false, children: [sourceRowHost] });
   paintSourceTabs = () => {
     sourceRowHost.update({
