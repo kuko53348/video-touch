@@ -165,24 +165,42 @@ const paintDrawer = () => {
                 lineClamp: 2,
               }),
               selectMode
-                ? Icon({
-                    name: picked ? 'check_circle' : 'radio_button_unchecked',
-                    size: 24,
-                    color: picked ? colors.primary : colors.textDisabled,
-                  })
-                : Container({
+                ? Container({
                     width: 40,
                     height: 40,
                     alignItems: 'center',
                     justifyContent: 'center',
                     cursor: 'pointer',
-                    'aria-label': `Ver ${entry.title || `vídeo ${index + 1}`}`,
+                    'aria-label': `${picked ? 'Quitar' : 'Añadir'} ${entry.title || `vídeo ${index + 1}`} de la selección`,
                     onPress: () => {
-                      drawer.close();
-                      onOpenVideoRef?. (entry);
+                      if (picked) selection.delete (key);
+                      else selection.add(key);
+                      paintDrawer();
                     },
-                    children: [Icon({ name: 'play_arrow', size: 20, color: colors.primary })],
-                  }),
+                    children: [
+                      Icon({
+                        name: picked ? 'check_circle' : 'radio_button_unchecked',
+                        size: 24,
+                        color: picked ? colors.primary : colors.textDisabled,
+                      }),
+                    ],
+                  })
+                : null,
+              // Playing stays available while selecting: the checkbox only
+              // replaces the download icon.
+              Container({
+                width: 40,
+                height: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                'aria-label': `Ver ${entry.title || `vídeo ${index + 1}`}`,
+                onPress: () => {
+                  drawer.close();
+                  onOpenVideoRef?. (entry);
+                },
+                children: [Icon({ name: 'play_arrow', size: 20, color: colors.primary })],
+              }),
               selectMode
                 ? null
                 : Container({
