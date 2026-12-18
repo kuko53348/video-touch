@@ -1,7 +1,7 @@
 // app.js — Video Touch: paste a link, pick a format, download it, keep it
 // in your library. The native half (extraction + download) is the NewPipe
 // plugin; this shell is routing and chrome only.
-import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, colors, ensureErrorReporter, applyAccentPreference } from 'flet-box';
+import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, colors, ensureErrorReporter, applyAccentPreference, atLeast, subscribe, subscribeTheme } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
@@ -80,29 +80,39 @@ const BottomNav = () => {
     });
 };
 
-runApp(
-    Scaffold({
-        // The background preset the Settings screen writes, bound reactively.
-        gradient: backgroundGradient(),
-        routes: {
-            '/': HomeScreen,
-            '/descargas/ajustes': DownloadSettingsScreen,
-            '/descargas': DownloadsScreen,
-            '/listas': PlaylistsScreen,
-            '/biblioteca': LibraryScreen,
-            '/ver/:id': PlayerScreen,
-            '/video/:id': VideoScreen,
-            '/ajustes': PreferencesScreen
-        },
-        bottomBar: () => BottomNav(),
-        // The same destinations as the bottom bar, in a CollapsibleSideBar.
-        // The Scaffold is adaptive (default): below `lg` the tabs, from `lg`
-        // the sidebar, reevaluated on every breakpoint change.
-        leftNavBar: () => Sidebar({ items: TABS }),
-        leftNavBarWidth: sidebarWidth()
-    }),
-    'root'
-);
+const app = Scaffold({
+    // The background preset the Settings screen writes, bound reactively.
+    gradient: backgroundGradient(),
+    routes: {
+        '/': HomeScreen,
+        '/descargas/ajustes': DownloadSettingsScreen,
+        '/descargas': DownloadsScreen,
+        '/listas': PlaylistsScreen,
+        '/biblioteca': LibraryScreen,
+        '/ver/:id': PlayerScreen,
+        '/video/:id': VideoScreen,
+        '/ajustes': PreferencesScreen
+    },
+    bottomBar: () => BottomNav(),
+    // The same destinations as the bottom bar, in a CollapsibleSideBar.
+    // Scaffold switches between the bottom tabs and sidebar at `md`.
+    leftNavBar: () => Sidebar({ items: TABS }),
+    leftNavBarWidth: sidebarWidth()
+});
+
+// On phones Scaffold's adaptive callback returns false, but its route/theme
+// repaint can reveal the still-reserved sidebar slot. Hide it after each repaint.
+const syncMobileSidebar = () => {
+    if (!atLeast('md')) app.updateLeftNavBar(false);
+};
+const unsubscribeSidebarRoute = subscribe(syncMobileSidebar);
+const unsubscribeSidebarTheme = subscribeTheme(syncMobileSidebar);
+app.onUnmount(() => {
+    unsubscribeSidebarRoute();
+    unsubscribeSidebarTheme();
+});
+syncMobileSidebar();
+runApp(app, 'root');
 
 // The clipboard monitor is opt-in (Descargas → Ajustes de descargas): this
 // call only starts it when that preference is already on.

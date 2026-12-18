@@ -6,6 +6,7 @@
 import { Column, Row, Container, Text, Icon, Input, Menu, SnackBar, clipboard, goTo, colors } from 'flet-box';
 import { downloader, formatBytes, formatDuration } from '../data/downloader.js';
 import { screenHeader, pill, thumbArt, emptyState } from '../ui/components.js';
+import { confirmDeleteFile } from '../utils/confirmDeleteFile.js';
 
 const KINDS = [
     { id: 'all', label: 'Todo', icon: 'music_note' },
@@ -70,8 +71,10 @@ export const LibraryScreen = () => {
     };
 
     const removeEntry = (entry) => {
-        downloader.removeEntry(entry.id);
-        notify('Archivo eliminado de la biblioteca');
+        confirmDeleteFile(entry, () => {
+            downloader.removeEntry(entry.id);
+            notify('Archivo eliminado de la biblioteca');
+        });
     };
 
     const toggleVault = (entry) => {

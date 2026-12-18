@@ -5,6 +5,7 @@ import { Column, Row, Container, Text, Icon, Chip, goTo, colors, timeAgoLocale }
 import { downloader, formatBytes } from '../data/downloader.js';
 import { autoRetryNow } from '../data/downloadPrefs.js';
 import { screenHeader, thumbArt, emptyState } from '../ui/components.js';
+import { confirmDeleteFile } from '../utils/confirmDeleteFile.js';
 
 const statusLine = (entry) => {
   if (entry.status === 'downloading') {
@@ -256,7 +257,7 @@ export const DownloadsScreen = () => {
                   ? Chip({ label: 'Abrir', icon: 'open_in_new', variant: 'outlined', color: colors.primary, onPress: () => downloader.openFile(entry.id).catch (() => paint()) })
                   : null,
                 entry.status !== 'downloading'
-                  ? Chip({ label: 'Quitar', icon: 'delete_outline', variant: 'outlined', color: colors.textSecondary, onPress: () => downloader.removeEntry(entry.id) })
+                  ? Chip({ label: 'Quitar', icon: 'delete_outline', variant: 'outlined', color: colors.textSecondary, onPress: () => confirmDeleteFile(entry, () => downloader.removeEntry(entry.id)) })
                   : null,
                 entry.status === 'done'
                   ? Chip({

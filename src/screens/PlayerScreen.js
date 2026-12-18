@@ -4,6 +4,7 @@ import { Column, Row, Container, Text, Icon, Button, Video, Audio, goTo, usePara
 import { downloader, formatBytes, formatDuration } from '../data/downloader.js';
 import { fileSrc } from '../data/native.js';
 import { screenHeader, emptyState } from '../ui/components.js';
+import { confirmDeleteFile } from '../utils/confirmDeleteFile.js';
 
 export const PlayerScreen = () => {
   const params = useParams() || {};
@@ -29,9 +30,10 @@ export const PlayerScreen = () => {
     });
   }
 
-  const src = entry.blobUrl || fileSrc(entry.path);
-  const mediaHost = Column({ width: '100%', gap: 8 });
-  mediaHost.update({
+  const mediaHost = Container({
+    width: '100%',
+    paddingLeft: 16,
+    paddingRight: 16,
     children: [
       Container({
         width: '100%',
@@ -39,13 +41,14 @@ export const PlayerScreen = () => {
         overflow: 'hidden',
         bgColor: colors.surface,
         children: entry.kind === 'video'
-          ? [Video({ src, width: '100%', controls: true })]
-          : [Audio({ src, controls: true, width: '100%' })],
+          ? [Video({ src: entry.blobUrl || fileSrc(entry.path), width: '100%', controls: true })]
+          : [Audio({ src: entry.blobUrl || fileSrc(entry.path), controls: true, width: '100%' })],
       }),
-    ].filter(Boolean),
+    ],
   });
-
-  return Column({
+  const statusHost = Column({ width: '100%', gap: 8 });
+  const actionsHost = Container({ width: '100%', gap: 8, paddingLeft: 16, paddingRight: 16 });
+  const root = Column({
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
@@ -53,7 +56,7 @@ export const PlayerScreen = () => {
     gap: 16,
     children: [
       screenHeader('Reproductor', null),
-      Container({ width: '100%', paddingLeft: 16, paddingRight: 16, children: [mediaHost] }),
+      mediaHost,
       Column({
         gap: 4,
         paddingLeft: 16,
@@ -72,54 +75,84 @@ export const PlayerScreen = () => {
             color: colors.textSecondary,
             lineHeight: 1.5,
           }),
-          entry.published
-            ? Row({
-                gap: 8,
-                alignItems: 'center',
-                paddingTop: 8,
-                children: [
-                  Icon({ name: 'check_circle', size: 18, color: colors.primary }),
-                  Text({ text: 'Guardado en Descargas/VideoTouch del teléfono', size: 14, color: colors.textSecondary }),
-                ],
-              })
-            : null,
         ].filter(Boolean),
       }),
-      Container({
-        width: '100%',
-        gap: 8,
-        paddingLeft: 16,
-        paddingRight: 16,
-        children: [
-          entry.published
-            ? null
-            : Button({
-                text: entry.publishing ? 'Guardando…' : 'Guardar en Descargas',
-                icon: 'download',
-                variant: 'filled',
-                bgColor: colors.primary,
-                color: colors.onPrimary,
-                height: 48,
-                fullWidth: true,
-                onPress: () => downloader.publish(entry.id).catch (() => {}),
-              }),
-          entry.publishError
-            ? Text({ text: `No se guardó: ${entry.publishError}`, size: 14, color: colors.dangerStrong, lineHeight: 1.5 })
-            : null,
-          Button({
-            text: 'Quitar de la biblioteca',
-            icon: 'delete_outline',
-            variant: 'text',
-            color: colors.dangerStrong,
-            height: 48,
-            fullWidth: true,
-            onPress: () => {
-              downloader.removeEntry(entry.id);
-              goTo('/biblioteca');
-            },
-          }),
-        ].filter(Boolean),
-      }),
+      statusHost,
+      actionsHost,
     ],
   });
+  let lastPublishState = null;
+  const paint = (state) => {
+    const current = state.entries.find((item) => item.id === entry.id);
+    if (!current) return;
+    const publishState = [current.publishing, current.published, current.publishError];
+    if (JSON.stringify(publishState) === lastPublishState) return;
+    lastPublishState = JSON.stringify(publishState);
+
+    statusHost.update({
+      children: current.published
+        ? [
+          Row({
+            gap: 8,
+            alignItems: 'center',
+            paddingLeft: 16,
+            paddingRight: 16,
+            children: [
+              Icon({ name: 'check_circle', size: 18, color: colors.primary }),
+              Text({
+                text: current.published === 'browser'
+                  ? 'Archivo guardado en Descargas del navegador'
+                  : 'Guardado en Descargas/VideoTouch del teléfono',
+                size: 14,
+                color: colors.textSecondary,
+              }),
+            ],
+          }),
+          ]
+        : [],
+    });
+    actionsHost.update({
+      children: [
+        current.published
+          ? null
+          : Button({
+            text: current.publishing ? 'Guardando…' : 'Guardar en Descargas',
+            icon: 'download',
+            variant: 'filled',
+            bgColor: colors.primary,
+            color: colors.onPrimary,
+            height: 48,
+            fullWidth: true,
+            disabled: Boolean(current.publishing),
+            onPress: async() => {
+              try {
+                await downloader.publish(current.id);
+              } catch {
+                paint(downloader.get());
+              }
+            },
+          }),
+        current.publishError
+          ? Text({ text: `No se guardó: ${current.publishError}`, size: 14, color: colors.dangerStrong, lineHeight: 1.5 })
+          : null,
+        Button({
+          text: 'Quitar de la biblioteca',
+          icon: 'delete_outline',
+          variant: 'text',
+          color: colors.dangerStrong,
+          height: 48,
+          fullWidth: true,
+          onPress: () => confirmDeleteFile(current, () => {
+            downloader.removeEntry(current.id);
+            goTo('/biblioteca');
+          }),
+        }),
+      ].filter(Boolean),
+    });
+  };
+
+  const unsubscribe = downloader.subscribe(paint);
+  root.onUnmount = () => unsubscribe();
+  paint(downloader.get());
+  return root;
 };
