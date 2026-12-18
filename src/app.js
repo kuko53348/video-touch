@@ -111,9 +111,11 @@ const BottomNav = () => {
             // The gesture inset is margin BELOW a themed pill, not padding
             // inside it: inside, the pill's background ran to the screen edge
             // and it looked glued to the bottom.
-            // No filler below the bar at all (the owner asked for it): the
-            // tabs sit on the bottom edge.
-            paddingBottom: 0,
+            // A themed bar floats clear of the bottom edge; the plain one
+            // keeps only the gesture inset the system requires.
+            paddingBottom: preset.inset
+                ? 'calc(12px + env(safe-area-inset-bottom, 0px))'
+                : 'env(safe-area-inset-bottom, 0px)',
             marginBottom: 0,
         });
     };
