@@ -34809,16 +34809,16 @@
       "sourceFile": "src/widgets/BlurContainer.js",
       "docFile": "docs/widget/BlurContainer.md"
     },
-    "BottomNavigation": {
-      "name": "BottomNavigation",
+    "BottomBar": {
+      "name": "BottomBar",
       "exported": true,
-      "interface": "BottomNavigationProps",
+      "interface": "BottomBarProps",
       "call": {
         "params": [
           {
             "name": "props",
             "optional": false,
-            "type": "BottomNavigationProps"
+            "type": "BottomBarProps"
           }
         ],
         "positional": false,
@@ -35039,7 +35039,7 @@
           "own": true,
           "type": "Color",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "backgroundColor",
             "kind": "style",
@@ -35061,7 +35061,7 @@
           "own": true,
           "type": "string",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": null,
           "aliasOf": [],
           "read": true,
@@ -35287,7 +35287,7 @@
           "own": true,
           "type": "number",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "borderRadius",
             "kind": "style",
@@ -35561,7 +35561,7 @@
           "own": true,
           "type": "number",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "currentIndex",
             "kind": "special",
@@ -35656,7 +35656,7 @@
           "own": true,
           "type": "number",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "elevation",
             "kind": "special",
@@ -36232,7 +36232,7 @@
           "own": true,
           "type": "number",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "height",
             "kind": "style",
@@ -36253,7 +36253,7 @@
           "own": true,
           "type": "number",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "iconSize",
             "kind": "special",
@@ -36291,7 +36291,7 @@
           "own": true,
           "type": "boolean",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": null,
           "aliasOf": [],
           "read": true,
@@ -36343,7 +36343,7 @@
           "own": true,
           "type": "Array<{ icon: string; label?: string; route?: string | null; onPress?: () => void; badge?: number | string }>",
           "optional": false,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "items",
             "kind": "special",
@@ -36478,7 +36478,7 @@
           "own": true,
           "type": "Margin",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "margin",
             "kind": "style",
@@ -36879,7 +36879,7 @@
           "own": true,
           "type": "(index: number) => void",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "onTabChange",
             "kind": "special",
@@ -37053,7 +37053,7 @@
           "own": true,
           "type": "Padding",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "padding",
             "kind": "style",
@@ -37425,7 +37425,7 @@
           "own": true,
           "type": "boolean",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": null,
           "aliasOf": [],
           "read": true,
@@ -37477,7 +37477,7 @@
           "own": true,
           "type": "Color",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "selectedColor",
             "kind": "special",
@@ -37517,7 +37517,7 @@
           "own": true,
           "type": "boolean | string",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "boxShadow",
             "kind": "style",
@@ -37538,7 +37538,7 @@
           "own": true,
           "type": "boolean",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "showLabels",
             "kind": "special",
@@ -37922,7 +37922,7 @@
           "own": true,
           "type": "Color",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "unselectedColor",
             "kind": "special",
@@ -37941,7 +37941,7 @@
           "own": true,
           "type": "boolean",
           "optional": true,
-          "declaredBy": "BottomNavigationProps",
+          "declaredBy": "BottomBarProps",
           "engine": {
             "domProp": "useRouter",
             "kind": "special",
@@ -38144,8 +38144,8 @@
         "docOnly": [],
         "codeOnly": []
       },
-      "sourceFile": "src/navigations/BottomNavigation.js",
-      "docFile": "docs/widget/BottomNavigation.md"
+      "sourceFile": "src/navigations/BottomBar.js",
+      "docFile": "docs/widget/BottomBar.md"
     },
     "BottomSheet": {
       "name": "BottomSheet",
@@ -276709,6 +276709,8 @@
     "getState",
     "getStorageSize",
     "getTheme",
+    "getUiPref",
+    "getUiPrefs",
     "getVar",
     "getVars",
     "getWidgetProp",
@@ -276819,6 +276821,7 @@
     "setContrast",
     "setMotionMode",
     "setTheme",
+    "setUiPref",
     "setVar",
     "shadow",
     "shake",
@@ -276843,6 +276846,7 @@
     "subscribeErrors",
     "subscribeRam",
     "subscribeTheme",
+    "subscribeUiPrefs",
     "subscribeVars",
     "subtractDays",
     "subtractHours",

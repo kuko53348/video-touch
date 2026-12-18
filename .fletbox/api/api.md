@@ -1755,9 +1755,9 @@ Docs: `docs/widget/BlurContainer.md` · Source: `src/src/widgets/BlurContainer.j
 | `z` | `number` | `zIndex` | `zIndex` |  |
 | `zIndex` | `number` | `zIndex` | `z` |  |
 
-## BottomNavigation
+## BottomBar
 
-Docs: `docs/widget/BottomNavigation.md` · Source: `src/src/navigations/BottomNavigation.js`
+Docs: `docs/widget/BottomBar.md` · Source: `src/src/navigations/BottomBar.js`
 
 | prop | type | engine target | aliases | notes |
 | --- | --- | --- | --- | --- |
