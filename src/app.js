@@ -104,8 +104,10 @@ const BottomNav = () => {
             // margins add, so it never overflows and the corners never sit on
             // the screen edge.
             width: preset.inset ? `calc(100% - ${preset.inset * 2}px)` : '100%',
-            paddingLeft: preset.inset ? 16 : 0,
-            paddingRight: preset.inset ? 16 : 0,
+            // Breathing room on the sides in every preset: the tabs are
+            // never glued to the screen edge.
+            paddingLeft: 16,
+            paddingRight: 16,
             paddingBottom: preset.inset
                 ? `calc(${preset.inset}px + env(safe-area-inset-bottom, 0px))`
                 : 'env(safe-area-inset-bottom, 0px)',
