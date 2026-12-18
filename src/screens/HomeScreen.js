@@ -765,16 +765,20 @@ export const HomeScreen = () => {
 
   // The hero: the brand, one line of what the app does, and the pill — the
   // same shape as the reference app's home.
+  // Brand and subtitle fold away once a search has happened: the field and
+  // the source row are what the reader needs, not the pitch again.
+  const brandTitle = Text({ text: 'Video Touch', size: 40, weight: '700', color: colors.primary, align: 'center' });
+  const brandSubtitle = Text({
+    text: 'Descarga música y vídeos para verlos sin conexión.',
+    size: 14,
+    color: colors.textSecondary,
+    align: 'center',
+    lineHeight: 1.5,
+  });
   heroHost.update({
     children: [
-      Text({ text: 'Video Touch', size: 40, weight: '700', color: colors.primary, align: 'center' }),
-      Text({
-        text: 'Descarga música y vídeos para verlos sin conexión.',
-        size: 14,
-        color: colors.textSecondary,
-        align: 'center',
-        lineHeight: 1.5,
-      }),
+      brandTitle,
+      brandSubtitle,
       urlField,
       sourceTabsHost,
     ].filter(Boolean),
@@ -964,6 +968,9 @@ export const HomeScreen = () => {
       mode === 'musica';
     bodyArea.update({ justifyContent: hasContent ? 'flex-start' : 'center' });
     scrollContent.update({ visible: hasContent });
+    const compactHero = mode === 'buscar' && (hasSearched || searchItems.length > 0 || Boolean(playlist));
+    brandTitle.update({ visible: !compactHero });
+    brandSubtitle.update({ visible: !compactHero });
   };
 
   // Restore the previous visit (coming back from a video or another tab):

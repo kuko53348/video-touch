@@ -8,9 +8,12 @@ const cards = await readFile(new URL('../../src/ui/mediaCards.js', import.meta.u
 test('search input stays with the hero and the body changes from centered to results layout', () => {
   const heroStart = source.indexOf('heroHost.update({\n    children:');
   const hero = source.slice(heroStart, source.indexOf('const runMusica', heroStart));
+  assert.match(source, /const brandTitle = Text\(\{ text: 'Video Touch'/);
+  assert.match(source, /const brandSubtitle = Text\(\{\s*text: 'Descarga música y vídeos para verlos sin conexión\.'/);
+  assert.match(hero, /children: \[\s*brandTitle,\s*brandSubtitle,\s*urlField/);
   assert.match(
-    hero,
-    /text: 'Video Touch'[\s\S]*?text: 'Descarga música y vídeos para verlos sin conexión\.'[\s\S]*?urlField/,
+    source,
+    /const compactHero = mode === 'buscar' && \(hasSearched \|\| searchItems\.length > 0 \|\| Boolean\(playlist\)\);\s*brandTitle\.update\(\{ visible: !compactHero \}\);\s*brandSubtitle\.update\(\{ visible: !compactHero \}\);/,
   );
   assert.match(source, /const bodyArea = Column\([\s\S]*?justifyContent: 'center'[\s\S]*?children: \[heroArea, scrollContent\]/);
   assert.match(source, /const scrollContent = Column\([\s\S]*?overflow: 'auto'[\s\S]*?children: \[[\s\S]*?searchHost/);
