@@ -337,3 +337,7 @@ findings back.
 | 2026-12-18T22:14:42.795Z | video-touch | ✓ | — | — |
 | 2026-12-18T22:16:48.487Z | video-touch | ✓ | — | — |
 | 2026-12-18T22:19:30.502Z | video-touch | ✓ | — | — |
+| 2026-12-18T22:26:36.416Z | video-touch | ✓ | — | — |
+| 2026-12-18T22:32:52.207Z | video-touch | ✗ | api, types | UNKNOWN_EXPORT, TYPE_ERROR |
+| 2026-12-18T22:33:11.286Z | video-touch | ✗ | api, types | UNKNOWN_EXPORT, TYPE_ERROR |
+| 2026-12-18T22:34:43.338Z | video-touch | ✓ | — | — |

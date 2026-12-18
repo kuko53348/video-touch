@@ -1,7 +1,7 @@
 // app.js — Video Touch: paste a link, pick a format, download it, keep it
 // in your library. The native half (extraction + download) is the NewPipe
 // plugin; this shell is routing and chrome only.
-import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, getTheme, colors, ensureErrorReporter, applyAccentPreference, atLeast, subscribe, subscribeTheme } from 'flet-box';
+import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, getTheme, getUiPref, subscribeUiPrefs, colors, ensureErrorReporter, applyAccentPreference, atLeast, subscribe, subscribeTheme } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
@@ -47,7 +47,7 @@ const TABS = [
 
 const BottomNav = () => {
     const path = getCurrentPath() || '/';
-    return Row({
+    const bar = Row({
         id: 'bottom-nav',
         width: '100%',
         bgColor: colors.surface,
@@ -59,6 +59,7 @@ const BottomNav = () => {
         // squeezing them.
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         flexShrink: 0,
+        transition: 'background-color 200ms ease, border-radius 200ms ease, margin 200ms ease',
         children: TABS.map((tab) => {
             const active = tab.match(path);
             return Container({
@@ -78,6 +79,44 @@ const BottomNav = () => {
             });
         }),
     });
+    // The bar wears the "Tab bar" preset from Ajustes (the same preference the
+    // framework's BottomNavigation reads): solid is edge to edge, every other
+    // preset is an inset pill with its own surface.
+    const paintTheme = () => {
+        const preset = {
+            solid: { bgColor: colors.surface, borderRadius: 0, borderColor: colors.border, inset: 0 },
+            glass: { bgColor: colors.glass, borderRadius: 24, borderColor: colors.glassBorder, inset: 8, backdropFilter: 'blur(16px)' },
+            neon: { bgColor: colors.surface, borderRadius: 999, borderColor: colors.primary, inset: 8, boxShadow: `0 0 18px ${colors.primary}` },
+            'neon-wave': { bgColor: colors.surface, borderRadius: 999, borderColor: colors.primary, inset: 8, boxShadow: `0 0 18px ${colors.primary}` },
+            floating: { bgColor: colors.card, borderRadius: 999, borderColor: colors.border, inset: 8, boxShadow: `0 8px 24px ${colors.shadow}` },
+            bounce: { bgColor: colors.surface, borderRadius: 24, borderColor: colors.border, inset: 8 },
+            spotlight: { bgColor: colors.card, borderRadius: 999, borderColor: colors.border, inset: 8, boxShadow: `0 -8px 24px ${colors.primary}` },
+        }[getUiPref('bartheme') || 'solid'] || {};
+        bar.update({
+            bgColor: preset.bgColor,
+            borderRadius: preset.borderRadius,
+            borderColor: preset.borderColor,
+            backdropFilter: preset.backdropFilter,
+            boxShadow: preset.boxShadow,
+            marginLeft: preset.inset,
+            marginRight: preset.inset,
+            // A themed pill is inset: the width gives back exactly what the
+            // margins add, so it never overflows and the corners never sit on
+            // the screen edge.
+            width: preset.inset ? `calc(100% - ${preset.inset * 2}px)` : '100%',
+            paddingLeft: preset.inset ? 16 : 0,
+            paddingRight: preset.inset ? 16 : 0,
+            paddingBottom: preset.inset
+                ? `calc(${preset.inset}px + env(safe-area-inset-bottom, 0px))`
+                : 'env(safe-area-inset-bottom, 0px)',
+        });
+    };
+    paintTheme();
+    const unsubscribeTheme = subscribeUiPrefs((_, key) => {
+        if (key === 'bartheme') paintTheme();
+    });
+    bar.onUnmount(() => unsubscribeTheme());
+    return bar;
 };
 
 const app = Scaffold({
