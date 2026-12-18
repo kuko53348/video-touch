@@ -697,7 +697,7 @@ export const HomeScreen = () => {
     iconRight: 'search',
     iconColor: colors.textSecondary,
     onIconPress: () => submitHero(),
-    size: 'large',
+    size: 'medium',
     fullWidth: true,
     variant: 'outlined',
     borderRadius: 999,
