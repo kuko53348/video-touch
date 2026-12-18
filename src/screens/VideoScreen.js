@@ -112,7 +112,9 @@ export const VideoScreen = () => {
         // The reason is for the playback log and the console, not for the
         // screen: it read as debug text under the picture.
         if (reason) console.warn('[video] embed:', reason);
-        paintPlayer([Video({ src: pageUrl, width: '100%' })]);
+        // The iframe is transparent until YouTube paints: a dark backdrop
+        // turns the swap into a fade instead of a white flash.
+        paintPlayer([Video({ src: pageUrl, width: '100%', bgColor: colors.overlay })]);
     };
 
     // The placeholders keep YouTube's own proportions (a 16:9 player, 160x90
