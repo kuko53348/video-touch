@@ -1,6 +1,12 @@
 # Status
 
 # Session 2026-12-18 · tarde (latest: read this first)
+## Session 2026-12-18 · final (reproductor)
+
+- Player: the app's own player first (single element when muxed, split sync otherwise) with the headphones disc mode; YouTube's embed only as last resort (playable() failure, or a code-4 video error - immediate, no renewal wait). Verified on the phone: normal video plays picture+sound in sync, disc mode works, long show falls back to the embed.
+- Suggestions: info() shared between player and list, title+artist searches in parallel, painted per chunk, up to 100 (55-58 rows in ~1.5 s; the RD mix tops up slowly).
+- Downloader: reconstructed after an accidental git checkout (the www bundle is the only backup - never checkout a file with session work).
+- Pending: nothing blocking; the owner asked for these to be committed (latest df5e28a).
 ## Session 2026-12-18 · noche (sugerencias)
 
 - Suggestions: related() now shares one NewPipe info() with the player (promise cache), paints each source as it arrives (info ~1 s → 20, search ~0.6 s → +20, radio mix ~28 s → 573 entries), cap 100; VideoScreen asks 100 and repaints incrementally.
