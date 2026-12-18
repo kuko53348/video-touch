@@ -211,6 +211,23 @@ export const VideoScreen = () => {
         syncingVideo = false;
     };
 
+    // A live/DVR stream opens at the live edge: the reader taps a 4-hour
+    // show and finds it already at the end. On load, if the playhead sits at
+    // the end but there is more seekable material behind it, go back to the
+    // start of the window once. A normal video starts at 0 and never matches.
+    const rewindLiveEdge = (element) => {
+        try {
+            if (!element || !Number.isFinite(element.duration) || element.duration <= 0) return;
+            if (element.currentTime < element.duration - 5) return;
+            const seekable = element.seekable;
+            if (!seekable || !seekable.length) return;
+            const start = seekable.start(0);
+            if (Number.isFinite(start) && element.currentTime - start > 30) element.currentTime = start;
+        } catch {
+            // Not seekable yet: the next load will try again.
+        }
+    };
+
     const rejoinVideo = () => {
         if (leaving || audioOnlyMode || !videoEl || !audioEl || audioEl.paused) return;
         syncingVideo = true;
@@ -429,10 +446,12 @@ export const VideoScreen = () => {
         };
         audioEl.addEventListener('loadedmetadata', () => {
             audioFailed = false;
+            rewindLiveEdge(audioEl);
             mediaReady();
         });
         videoEl.addEventListener('loadedmetadata', () => {
             videoFailed = false;
+            rewindLiveEdge(videoEl);
             mediaReady();
         });
 
