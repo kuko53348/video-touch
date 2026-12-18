@@ -22,8 +22,8 @@ test('search input stays with the hero and the body changes from centered to res
   assert.doesNotMatch(source, /position: 'sticky'/);
 });
 
-test('the hero stays visible outside Más and hides its input in Música', () => {
-  assert.match(source, /heroHost\.update\(\{ visible: mode !== 'mas' \}\)/);
+test('the hero belongs to Buscar and hides its input in Música', () => {
+  assert.match(source, /heroHost\.update\(\{ visible: mode === 'buscar' \}\)/);
   assert.match(source, /urlField\.update\(\{ visible: mode !== 'musica' \}\)/);
 });
 

@@ -70,7 +70,8 @@ export const HomeScreen = () => {
         }),
       ),
     });
-    heroHost.update({ visible: mode !== 'mas' });
+    // The hero belongs to Buscar: Música has its own lists and Más its menu.
+    heroHost.update({ visible: mode === 'buscar' });
     urlField.update({ visible: mode !== 'musica' });
     searchHost.update({ visible: mode !== 'mas' });
     paintSearchHistory();
