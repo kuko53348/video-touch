@@ -936,7 +936,6 @@ export const HomeScreen = () => {
     minHeight: 0,
     overflow: 'hidden',
     justifyContent: 'center',
-    gap: 8,
     children: [heroArea, scrollContent],
   });
   const root = Stack({
