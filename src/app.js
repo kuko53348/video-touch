@@ -114,7 +114,9 @@ const BottomNav = () => {
             // The gap is OUTSIDE the pill (margin): inside as padding, the
             // border stayed on the screen edge with empty space above the
             // labels instead of below the bar.
-            paddingBottom: 4,
+            // No sliver of empty space between the labels and the pill's own
+            // bottom edge: the tabs define the height.
+            paddingBottom: 0,
             marginBottom: preset.inset
                 ? 'calc(12px + env(safe-area-inset-bottom, 0px))'
                 : 'env(safe-area-inset-bottom, 0px)',
