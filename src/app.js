@@ -108,9 +108,11 @@ const BottomNav = () => {
             // never glued to the screen edge.
             paddingLeft: 16,
             paddingRight: 16,
-            paddingBottom: preset.inset
-                ? `calc(${preset.inset}px + env(safe-area-inset-bottom, 0px))`
-                : 'env(safe-area-inset-bottom, 0px)',
+            // The gesture inset is margin BELOW a themed pill, not padding
+            // inside it: inside, the pill's background ran to the screen edge
+            // and it looked glued to the bottom.
+            paddingBottom: preset.inset ? 8 : 'env(safe-area-inset-bottom, 0px)',
+            marginBottom: preset.inset ? 'calc(8px + env(safe-area-inset-bottom, 0px))' : 0,
         });
     };
     paintTheme();
