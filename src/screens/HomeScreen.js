@@ -144,7 +144,8 @@ export const HomeScreen = () => {
   const trendingHost = Column({ width: '100%', gap: 4 });
   const tabsRowHost = Row({ width: 'max-content', gap: 24, paddingLeft: 16, paddingRight: 16, paddingTop: 16 });
   const tabsHost = Container({ width: '100%', overflowX: 'auto', children: [tabsRowHost] });
-  const heroHost = Column({ width: '100%', maxWidth: 480, alignSelf: 'center', gap: 16, paddingLeft: 16, paddingRight: 16, alignItems: 'center' });
+  // paddingTop also when the brand folds: the field must not stick to the tabs.
+  const heroHost = Column({ width: '100%', maxWidth: 480, alignSelf: 'center', gap: 16, paddingTop: 16, paddingLeft: 16, paddingRight: 16, alignItems: 'center' });
   // flexShrink 0: when the keyboard or a short screen squeezes the body, the
   // results scroller gives way, never the brand and the field.
   const heroArea = Container({ width: '100%', alignItems: 'center', overflow: 'visible', flexShrink: 0, children: [heroHost] });
@@ -694,6 +695,8 @@ export const HomeScreen = () => {
     fullWidth: true,
     variant: 'outlined',
     borderRadius: 999,
+    paddingTop: 8,
+    paddingBottom: 8,
     onEnter: (value) => {
       urlText = value;
       homeState.urlText = value;
