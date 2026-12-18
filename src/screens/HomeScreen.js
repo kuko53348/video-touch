@@ -140,7 +140,7 @@ export const HomeScreen = () => {
   });
   clipboardInbox.sync();
   const playlistHost = Column({ width: '100%', gap: 4 });
-  const searchHost = Column({ width: '100%', gap: 4 });
+  const searchHost = Column({ width: '100%', gap: 4, paddingTop: 4 });
   const trendingHost = Column({ width: '100%', gap: 4 });
   const tabsRowHost = Row({ width: 'max-content', gap: 24, paddingLeft: 16, paddingRight: 16, paddingTop: 16 });
   const tabsHost = Container({ width: '100%', overflowX: 'auto', children: [tabsRowHost] });
@@ -696,7 +696,6 @@ export const HomeScreen = () => {
     variant: 'outlined',
     borderRadius: 999,
     paddingTop: 8,
-    paddingBottom: 8,
     onEnter: (value) => {
       urlText = value;
       homeState.urlText = value;
@@ -749,7 +748,7 @@ export const HomeScreen = () => {
     window.open(url, '_blank', 'noopener');
   };
 
-  const sourceRowHost = Row({ width: 'max-content', gap: 8 });
+  const sourceRowHost = Row({ width: 'max-content', gap: 8, paddingTop: 8, paddingBottom: 4 });
   const sourceTabsHost = Container({ width: '100%', overflowX: 'auto', visible: false, children: [sourceRowHost] });
   paintSourceTabs = () => {
     sourceRowHost.update({
@@ -975,6 +974,7 @@ export const HomeScreen = () => {
     const compactHero = mode === 'buscar' && (hasSearched || searchItems.length > 0 || Boolean(playlist));
     brandTitle.update({ visible: !compactHero });
     brandSubtitle.update({ visible: !compactHero });
+    heroHost.update({ gap: compactHero ? 0 : 16 });
   };
 
   // Restore the previous visit (coming back from a video or another tab):
