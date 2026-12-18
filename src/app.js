@@ -1,7 +1,7 @@
 // app.js — Video Touch: paste a link, pick a format, download it, keep it
 // in your library. The native half (extraction + download) is the NewPipe
 // plugin; this shell is routing and chrome only.
-import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, colors, ensureErrorReporter, applyAccentPreference, atLeast, subscribe, subscribeTheme } from 'flet-box';
+import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, getTheme, colors, ensureErrorReporter, applyAccentPreference, atLeast, subscribe, subscribeTheme } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
@@ -112,6 +112,20 @@ const syncMobileSidebar = () => {
 };
 const unsubscribeSidebarRoute = subscribe(syncMobileSidebar);
 const unsubscribeSidebarTheme = subscribeTheme(syncMobileSidebar);
+// Widgets paint their colors once, at creation: a live light/dark switch
+// leaves half the app in the old mode. Reloading is the honest repaint; an
+// accent change alone stays live. The session marker makes it run at most
+// once per mode, so the boot itself can never trigger a reload loop.
+const unsubscribeThemeReload = subscribeTheme(() => {
+    try {
+        const mode = getTheme();
+        if (sessionStorage.getItem('vt.theme-mode') === mode) return;
+        sessionStorage.setItem('vt.theme-mode', mode);
+        location.reload();
+    } catch {
+        // No storage: keep the half-painted app rather than reload forever.
+    }
+});
 app.onUnmount(() => {
     unsubscribeSidebarRoute();
     unsubscribeSidebarTheme();

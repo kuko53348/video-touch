@@ -82,16 +82,7 @@ export const PreferencesScreen = () => {
                 paddingRight: 16,
                 paddingBottom: 24,
                 children: [
-                    Button({
-                        text: 'Colores',
-                        icon: 'palette',
-                        variant: 'outlined',
-                        color: colors.text,
-                        borderColor: colors.border,
-                        height: 48,
-                        fullWidth: true,
-                        onPress: () => colorModal.open()
-                    }),
+
                     Switch({
                         label: 'Reproducir automáticamente',
                         value: autoplayOn(),

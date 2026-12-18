@@ -2,7 +2,7 @@
 // The app's background system: a gradient per preset (the shell repaints when
 // the reader changes it in Settings), the "cover" one tinted by the video that
 // is open, and the wallpaper doodle behind everything.
-import { useState, Storage } from 'flet-box';
+import { useState, Storage, getTheme } from 'flet-box';
 
 export const BACKGROUNDS = [
     { id: 'cover', label: 'Carátula' },
@@ -24,8 +24,25 @@ const GRADIENTS = {
 // ── The wallpaper ─────────────────────────────────────────────────────────
 // The neon icon sheet behind every screen: it is what the reader sees far
 // away behind the content, so it only has to be texture - the screens keep
-// their own opaque surfaces on top of it.
-export const backgroundPattern = () => 'url(./src/assets/wallpaper.png)';
+// their own opaque surfaces on top of it. Two baked assets, one per mode
+// (generated with sharp at 5% alpha and a blur): the colored sheet is
+// invisible on the dark page and muddy on the light one, so light gets its
+// own inverted, gray version. It is read when the shell is built, and the
+// shell reloads when the mode changes (see app.js).
+// The mode is read from the saved preference (and the system), not from
+// getTheme(): the shell is built before applyPalette runs, so getTheme()
+// still answers the default there.
+const currentMode = () => {
+    try {
+        const saved = localStorage.getItem('fletbox-theme');
+        if (saved) return saved;
+        return window.matchMedia?. ('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    } catch {
+        return 'dark';
+    }
+};
+export const backgroundPattern = () =>
+    currentMode() === 'light' ? 'url(./src/assets/wallpaper-light.png)' : 'url(./src/assets/wallpaper.png)';
 
 // ── The "cover" background ────────────────────────────────────────────────
 // Tinted by whatever the reader has open: the video's own artwork, darkened

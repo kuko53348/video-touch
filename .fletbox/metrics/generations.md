@@ -334,3 +334,6 @@ findings back.
 | 2026-12-18T21:57:00.480Z | video-touch | ✗ | api, types, surface | UNKNOWN_PROP, TYPE_ERROR, INVENTED_PROP |
 | 2026-12-18T21:57:15.058Z | video-touch | ✗ | api, types, surface | UNKNOWN_PROP, TYPE_ERROR, INVENTED_PROP |
 | 2026-12-18T21:58:11.259Z | video-touch | ✓ | — | — |
+| 2026-12-18T22:14:42.795Z | video-touch | ✓ | — | — |
+| 2026-12-18T22:16:48.487Z | video-touch | ✓ | — | — |
+| 2026-12-18T22:19:30.502Z | video-touch | ✓ | — | — |
