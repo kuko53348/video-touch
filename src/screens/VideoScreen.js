@@ -168,10 +168,6 @@ export const VideoScreen = () => {
     // the downloaded copy, so sound comes back without reopening the video.
     let renewals = 0;
     let preparedTried = false;
-    // Failures of the picture source that no renewal has fixed. Only a real
-    // playback clears it: loading metadata is not enough (a stream can load
-    // and die right after).
-    let hardFailures = 0;
 
     const describeFailure = (what, element) => {
         const error = element.error;
@@ -405,10 +401,7 @@ export const VideoScreen = () => {
             }
         });
         videoEl.addEventListener('canplay', () => followAudio(false));
-        videoEl.addEventListener('playing', () => {
-            hardFailures = 0;
-            followAudio(false);
-        });
+        videoEl.addEventListener('playing', () => followAudio(false));
         videoEl.addEventListener('ended', () => {
             if (leaving || audioOnlyMode || !audioEl || audioEl.paused) return;
             if (audioEl.duration && audioEl.currentTime >= audioEl.duration - 0.25) return;
@@ -618,10 +611,10 @@ export const VideoScreen = () => {
             if (leaving || audioEl === videoEl || audioOnlyMode) return;
             const line = describeFailure(`vídeo ${resolvedMedia?.videoMeta || ''}`, videoEl);
             // A source this WebView refuses (error 4) rarely starts working
-            // by renewing it: after a second hard failure YouTube's own
-            // player takes over instead of leaving a broken box.
-            if (videoEl.error?.code === 4) hardFailures += 1;
-            if (isYouTube && videoEl.error?.code === 4 && hardFailures >= 2) {
+            // by renewing it (measured: 30 s to recover, when it recovers at
+            // all), so YouTube's own player takes over at once instead of
+            // leaving a broken box.
+            if (isYouTube && videoEl.error?.code === 4) {
                 paintEmbed(line);
                 return;
             }
