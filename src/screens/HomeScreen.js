@@ -240,6 +240,7 @@ export const HomeScreen = () => {
   const paintStatus = () => {
     if (busy) {
       statusHost.update({
+        visible: true,
         children: [
           Row({
             gap: 8,
@@ -254,6 +255,7 @@ export const HomeScreen = () => {
       });
     } else if (errorText) {
       statusHost.update({
+        visible: true,
         children: [
           Container({
             width: '100%',
@@ -266,6 +268,7 @@ export const HomeScreen = () => {
       });
     } else if (noticeText) {
       statusHost.update({
+        visible: true,
         children: [
           Container({
             width: '100%',
@@ -279,7 +282,8 @@ export const HomeScreen = () => {
         ],
       });
     } else {
-      statusHost.update({ children: [] });
+      // Hidden, not just empty: an empty host still pays its gap above the list.
+      statusHost.update({ visible: false, children: [] });
     }
     paintHomeLayout();
   };
