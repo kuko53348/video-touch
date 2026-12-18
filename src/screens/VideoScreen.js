@@ -26,6 +26,7 @@ import {
 } from 'flet-box';
 import { downloader, formatDuration } from '../data/downloader.js';
 import { getPreview, setPreview } from '../data/preview.js';
+import { playbackLog } from '../data/playbackLog.js';
 import { autoplayOn } from '../data/playerPrefs.js';
 import { openFormatSheet } from '../ui/formatSheet.js';
 import { videoRow } from '../ui/videoRow.js';
@@ -77,6 +78,23 @@ export const VideoScreen = () => {
     const playerHost = Column({ width: '100%', gap: 0 });
 
     const paintPlayer = (children) => playerHost.update({ children });
+
+    // Every media failure is kept (host and format, never the signed URL) so
+    // a broken stream can be reported from the menu and fixed later.
+    const logFailure = (element, stream, action) => {
+        playbackLog.record({
+            videoId: item.id || '',
+            title: item.title || '',
+            element: element?.tagName?.toLowerCase() || '',
+            stream,
+            error: element?.error?.code ?? null,
+            errorText: element?.error?.message || '',
+            network: element?.networkState ?? null,
+            ready: element?.readyState ?? null,
+            url: element?.currentSrc || element?.src || '',
+            action
+        });
+    };
 
     // The last resort: when this WebView cannot play the extracted streams,
     // YouTube's own player can. It is the only path that leaves the app's
@@ -638,9 +656,11 @@ export const VideoScreen = () => {
             // all), so YouTube's own player takes over at once instead of
             // leaving a broken box.
             if (isYouTube && videoEl.error?.code === 4) {
+                logFailure(videoEl, resolvedMedia?.videoMeta, 'embed');
                 paintEmbed(line);
                 return;
             }
+            logFailure(videoEl, resolvedMedia?.videoMeta, 'recover');
             if (videoFailed) return;
             videoFailed = true;
             void recover(`vídeo ${resolvedMedia?.videoMeta || ''}`, videoEl, setVideoStatus, true);
@@ -648,6 +668,7 @@ export const VideoScreen = () => {
         audioEl.addEventListener('error', () => {
             if (leaving || audioFailed) return;
             audioFailed = true;
+            logFailure(audioEl, resolvedMedia?.audioMeta, audioOnlyMode ? 'audio bar' : 'recover');
             videoEl?.pause();
             void recover(`audio ${resolvedMedia?.audioMeta || ''}`, audioEl, audioOnlyMode ? setAudioStatus : setVideoStatus);
         });
@@ -825,7 +846,15 @@ export const VideoScreen = () => {
                             items: [
                                 { text: 'Copiar enlace', icon: 'link', onPress: copyLink },
                                 { text: 'Compartir', icon: 'share', onPress: shareVideo },
-                                { text: 'Abrir en el navegador', icon: 'open_in_new', onPress: openExternal }
+                                { text: 'Abrir en el navegador', icon: 'open_in_new', onPress: openExternal },
+                                {
+                                    text: 'Copiar diagnóstico',
+                                    icon: 'bug_report',
+                                    onPress: () => {
+                                        clipboard.copy(playbackLog.text());
+                                        notify('Diagnóstico copiado');
+                                    }
+                                }
                             ]
                         })
                     ]

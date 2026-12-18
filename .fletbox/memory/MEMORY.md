@@ -18,4 +18,5 @@ Read this at the start of every session; open the files it points at.
 - [Lightweight build](notes/lightweight-build.md) — APK is NewPipe + yt-dlp without FFmpeg: 27 MB; HD via mux, no MP3 on native
 - [Video player source](notes/video-player-source.md) — YouTube serves no muxed streams: play picture + sound as two synced elements, never an HLS manifest or an audio-only fallback
 - [YouTube extraction 2026](notes/youtube-extraction-2026.md) — 403 and LOGIN_REQUIRED are expected: every consumer needs a second source and the error text must reach the screen
+- [Playback diagnostics](notes/playback-diagnostics.md) — media failures in `vt.playback-log.v1`, copied from the video menu, for reporting broken streams
 - [Android CDP debug](notes/android-cdp-debug.md) — mark the release buildType debuggable to inspect the APK's WebView over adb, then remove the flag
