@@ -1,7 +1,7 @@
 // app.js — Video Touch: paste a link, pick a format, download it, keep it
 // in your library. The native half (extraction + download) is the NewPipe
 // plugin; this shell is routing and chrome only.
-import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, getTheme, getUiPref, subscribeUiPrefs, colors, ensureErrorReporter, applyAccentPreference, atLeast, subscribe, subscribeTheme } from 'flet-box';
+import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, getTheme, getAccent, getAccentSurfaces, getUiPref, subscribeUiPrefs, colors, ensureErrorReporter, applyAccentPreference, atLeast, subscribe, subscribeTheme } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
@@ -111,8 +111,10 @@ const BottomNav = () => {
             // The gesture inset is margin BELOW a themed pill, not padding
             // inside it: inside, the pill's background ran to the screen edge
             // and it looked glued to the bottom.
-            paddingBottom: preset.inset ? 8 : 'env(safe-area-inset-bottom, 0px)',
-            marginBottom: preset.inset ? 'calc(8px + env(safe-area-inset-bottom, 0px))' : 0,
+            // No filler below the bar at all (the owner asked for it): the
+            // tabs sit on the bottom edge.
+            paddingBottom: 0,
+            marginBottom: 0,
         });
     };
     paintTheme();
@@ -155,15 +157,19 @@ const syncMobileSidebar = () => {
 };
 const unsubscribeSidebarRoute = subscribe(syncMobileSidebar);
 const unsubscribeSidebarTheme = subscribeTheme(syncMobileSidebar);
-// Widgets paint their colors once, at creation: a live light/dark switch
-// leaves half the app in the old mode. Reloading is the honest repaint; an
-// accent change alone stays live. The session marker makes it run at most
-// once per mode, so the boot itself can never trigger a reload loop.
+// Widgets paint their colors once, at creation: a live theme switch (mode,
+// accent or contrast) leaves half the app in the old one. Reloading is the
+// honest repaint. The session marker keeps the last signature, so the boot
+// itself can never trigger a reload loop.
+const themeSignature = () => [getTheme(), getAccent() || '', getAccentSurfaces() ? 'surfaces' : ''].join(':');
+let lastThemeSignature = themeSignature();
 const unsubscribeThemeReload = subscribeTheme(() => {
     try {
-        const mode = getTheme();
-        if (sessionStorage.getItem('vt.theme-mode') === mode) return;
-        sessionStorage.setItem('vt.theme-mode', mode);
+        const signature = themeSignature();
+        if (signature === lastThemeSignature) return;
+        lastThemeSignature = signature;
+        if (sessionStorage.getItem('vt.theme-mode') === signature) return;
+        sessionStorage.setItem('vt.theme-mode', signature);
         location.reload();
     } catch {
         // No storage: keep the half-painted app rather than reload forever.
