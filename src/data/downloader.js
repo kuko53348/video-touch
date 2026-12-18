@@ -1110,7 +1110,7 @@ export const downloader = {
   async searchVideos(query) {
     const plugin = newPipe();
     if (plugin) {
-      const result = await plugin.search({ query: String(query || ''), limit: 20 });
+      const result = await plugin.search({ query: String(query || ''), limit: 50 });
       return Array.isArray(result?.items) ? result.items : [];
     }
     if (await engineHealth()) {
@@ -1137,7 +1137,7 @@ export const downloader = {
     const text = String(query || '');
     const plugin = newPipe();
     if (plugin) {
-      const result = await plugin.search({ query: text, limit: 24, type });
+      const result = await plugin.search({ query: text, limit: 50, type });
       return Array.isArray(result?.items) ? result.items : [];
     }
     const items = await this.searchVideos(text);
