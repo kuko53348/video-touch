@@ -362,7 +362,11 @@ export const VideoScreen = () => {
                 // Muting is only for the two-stream sync: when the picture is
                 // the sound, muting it mutes the whole player.
                 muted: split,
-                width: '100%'
+                width: '100%',
+                // A portrait stream is ~667 px tall at phone width and pushes
+                // the title and the action bar off the screen. The cap keeps
+                // the page intact; the picture letterboxes inside it.
+                maxHeight: '45vh'
             })
         );
         // The bar below is another face of the same clock, not a second
@@ -927,6 +931,7 @@ export const VideoScreen = () => {
                 paddingRight: 16,
                 paddingTop: 12,
                 paddingBottom: 8,
+                flexShrink: 0,
                 children: [
                     Text({ text: item.title || 'Vídeo', size: 18, weight: '700', color: colors.text, lineClamp: 2 }),
                     Text({
@@ -941,6 +946,7 @@ export const VideoScreen = () => {
                 paddingLeft: 16,
                 paddingRight: 16,
                 paddingBottom: 8,
+                flexShrink: 0,
                 children: [downloadHost]
             }),
             // The only part that moves: the suggestions scroll under the
