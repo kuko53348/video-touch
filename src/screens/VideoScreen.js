@@ -169,6 +169,7 @@ export const VideoScreen = () => {
     let seekEl = null;
     let timeLabelEl = null;
     let leaving = false;
+    let stuckTimer = null;
     let syncingVideo = false;
     let audioFailed = false;
     let videoFailed = false;
@@ -712,6 +713,21 @@ export const VideoScreen = () => {
         paintPlayer([stage]);
         showMode();
         if (autoplayOn()) audioEl.play().catch (() => {});
+        // A live/DVR stream can reopen at its very end and stay stuck there
+        // with no media error to react to. If nothing moved shortly after
+        // the stage is built, YouTube's own player takes over.
+        clearTimeout(stuckTimer);
+        stuckTimer = setTimeout(() => {
+            if (leaving || audioOnlyMode) return;
+            const atEnd = (element) =>
+                element && Number.isFinite(element.duration) && element.duration > 0 && element.currentTime >= element.duration - 2;
+            if (!atEnd(audioEl) && !atEnd(videoEl)) return;
+            if (isYouTube) paintEmbed('stuck at the end');
+            else setVideoStatus('El stream abrió al final y no hay nada más que reproducir.');
+        }, 1000);
+        const clearStuck = () => clearTimeout(stuckTimer);
+        audioEl.addEventListener('playing', clearStuck, { once: true });
+        videoEl.addEventListener('playing', clearStuck, { once: true });
     };
 
     const toggleAudioOnly = () => {
@@ -1027,6 +1043,7 @@ export const VideoScreen = () => {
         // Mark first: clearing a source fires media error events, and those
         // must never start a renewal for a page that is gone.
         leaving = true;
+        clearTimeout(stuckTimer);
         try {
             videoEl?.pause();
             audioEl?.pause();
