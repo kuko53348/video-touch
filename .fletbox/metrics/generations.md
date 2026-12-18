@@ -165,3 +165,63 @@ findings back.
 | 2026-12-17T19:44:27.683Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
 | 2026-12-17T19:44:31.817Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
 | 2026-12-17T19:45:04.842Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:45:40.790Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:45:49.009Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:46:07.987Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:46:11.920Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:46:42.770Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:47:00.979Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:47:05.502Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:47:15.863Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:47:22.447Z | video-touch | ✗ | syntax, api, types | SYNTAX_ERROR, UNKNOWN_PROP, TYPE_ERROR |
+| 2026-12-17T19:47:51.806Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:47:56.424Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:48:18.180Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:48:29.790Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:48:35.000Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:48:52.351Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:49:03.259Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:50:46.067Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:51:12.663Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:51:35.361Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:51:42.429Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:53:39.386Z | video-touch | ✗ | syntax, types | SYNTAX_ERROR, TYPE_ERROR |
+| 2026-12-17T19:57:20.653Z | video-touch | ✓ | — | — |
+| 2026-12-17T22:46:04.055Z | video-touch | ✓ | — | — |
+| 2026-12-17T22:49:32.685Z | video-touch | ✗ | format | FORMAT_NEEDED |
+| 2026-12-17T22:49:39.473Z | video-touch | ✓ | — | — |
+| 2026-12-17T22:51:11.717Z | video-touch | ✓ | — | — |
+| 2026-12-17T22:57:04.445Z | video-touch | ✓ | — | — |
+| 2026-12-17T22:59:18.630Z | video-touch | ✓ | — | — |
+| 2026-12-17T22:59:40.882Z | video-touch | ✓ | — | — |
+| 2026-12-17T23:00:00.596Z | video-touch | ✓ | — | — |
+| 2026-12-17T23:06:08.766Z | video-touch | ✗ | format, ui | FORMAT_NEEDED, OFF_SCALE_SPACING, OFF_SCALE_TYPE |
+| 2026-12-17T23:06:19.983Z | video-touch | ✓ | — | — |
+| 2026-12-17T23:19:42.743Z | video-touch | ✓ | — | — |
+| 2026-12-17T23:20:50.653Z | video-touch | ✓ | — | — |
+| 2026-12-17T23:27:21.423Z | video-touch | ✓ | — | — |
+| 2026-12-17T23:51:00.948Z | video-touch | ✓ | — | — |
+| 2026-12-17T23:57:36.037Z | video-touch | ✓ | — | — |
+| 2026-12-17T23:58:09.131Z | video-touch | ✓ | — | — |
+| 2026-12-17T23:59:49.301Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:00:09.129Z | video-touch | ✗ | syntax, tests | SYNTAX_ERROR, TEST_SUITE_FAILED |
+| 2026-12-18T00:00:44.258Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:06:50.495Z | video-touch | ✗ | types, tests | TYPE_ERROR, TEST_SUITE_FAILED |
+| 2026-12-18T00:06:58.841Z | video-touch | ✗ | types, tests | TYPE_ERROR, TEST_SUITE_FAILED |
+| 2026-12-18T00:07:09.547Z | video-touch | ✗ | types, tests | TYPE_ERROR, TEST_SUITE_FAILED |
+| 2026-12-18T00:07:32.243Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:11:39.299Z | video-touch | ✗ | types | TYPE_ERROR |
+| 2026-12-18T00:11:48.646Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:14:16.802Z | video-touch | ✗ | ui, tests | SMALL_TAP_TARGET, TEST_SUITE_FAILED |
+| 2026-12-18T00:14:37.702Z | video-touch | ✗ | ui, tests | SMALL_TAP_TARGET, TEST_SUITE_FAILED |
+| 2026-12-18T00:14:52.012Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:15:07.063Z | video-touch | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-18T00:15:15.929Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:22:33.704Z | video-touch | ✗ | types, tests | TYPE_ERROR, TEST_SUITE_FAILED |
+| 2026-12-18T00:23:24.959Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:23:40.354Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:25:57.888Z | video-touch | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-18T00:26:10.845Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:29:03.432Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:29:17.265Z | video-touch | ✓ | — | — |
+| 2026-12-18T00:31:58.579Z | video-touch | ✓ | — | — |
