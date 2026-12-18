@@ -175,10 +175,12 @@ export const formatChoicesOf = (info, options = {}) => {
         // Below HD: only when the site has no muxed file for that resolution.
         if (muxedHeights.has(label) || !ytPair) continue;
         videoOptions.push({
-          kind: 'video',
+          kind: 'hd',
           label: `${label} con sonido · MP4${sizeText}`,
           url: stream.url,
           mime: 'video/mp4',
+          videoStream: stream,
+          audioStream: bestAudioMp4,
           ytFormatId: stream.ytFormatId || null,
           ytPair,
           size: totalSize,
@@ -228,20 +230,24 @@ const loadState = () => {
   } catch {
     stored = {};
   }
-  const entries = (Array.isArray(stored.entries) ? stored.entries : []).map((entry) =>
+  const entries = (Array.isArray(stored.entries) ? stored.entries : []).map((entry) => {
     // A download left "downloading" (or paused) when the app closed was
     // interrupted by whoever killed the process; say so instead of spinning.
     // One left "queued" was waiting its turn: it keeps its place and starts
     // again by itself when the app opens (see the end of this file).
-    entry.status === 'downloading' || entry.status === 'paused'
+    const restored = entry.status === 'downloading' || entry.status === 'paused'
       ? { ...entry, status: 'error', error: 'Se interrumpió al cerrar la app. Reinténtala.' }
-      : { ...entry, priority: Number(entry.priority) || 0, attempts: Number(entry.attempts) || 0 },
-  );
+      : { ...entry, priority: Number(entry.priority) || 0, attempts: Number(entry.attempts) || 0 };
+    return restored.publishing
+      ? { ...restored, publishing: false, publishError: restored.publishError || 'El guardado se interrumpió al cerrar la app.' }
+      : restored;
+  });
   return { entries, queuePaused: Boolean(stored.queuePaused) };
 };
 
 let state = loadState();
 const listeners = new Set();
+const publishRequests = new Map();
 const speeds = new Map();
 const cancelled = new Set();
 // Paused transfers: the reader waits before taking more bytes, so the same
@@ -858,52 +864,41 @@ const runEntry = (entry) => {
   if (plugin) wireProgress(plugin);
   const choice = choiceOfEntry(entry);
   const isHd = choice.kind === 'hd';
-  const isMp3 = Boolean(choice.audioFormat);
-  const pageUrl = entry.sourceUrl || entry.streamUrl;
   const baseName = baseNameOf(entry);
+  const pageUrl = entry.sourceUrl || entry.streamUrl;
   const transfer = !plugin
     ? webDownload(entry, choice)
-    : isMp3
-      ? plugin.ytDownload({
-          id: entry.id,
-          url: pageUrl,
-          fileName: baseName,
-          kind: 'audio',
-          audioFormat: choice.audioFormat,
-          audioQuality: choice.audioQuality || '',
-          expectedSize: choice.size || -1,
-        })
-      : choice.ytFormatId || choice.ytPair
+    : isHd
+      ? plugin
+          .downloadUrl({
+            id: `${entry.id}:v`,
+            url: choice.videoStream.url,
+            fileName: `${baseName}.video.mp4`,
+            kind: 'video',
+          })
+          .then((video) =>
+            plugin
+              .downloadUrl({
+                id: `${entry.id}:a`,
+                url: choice.audioStream.url,
+                fileName: `${baseName}.audio.m4a`,
+                kind: 'audio',
+              })
+              .then((audio) => ({ videoPath: video?.path, audioPath: audio?.path })),
+          )
+          .then((parts) =>
+            plugin.mux({ id: `${entry.id}:m`, videoPath: parts.videoPath, audioPath: parts.audioPath, fileName: entry.fileName }),
+          )
+      : choice.ytFormatId
         ? plugin.ytDownload({
             id: entry.id,
             url: pageUrl,
-            formatId: choice.ytPair || choice.ytFormatId,
+            formatId: choice.ytFormatId,
             fileName: baseName,
-            kind: isHd ? 'video' : choice.kind,
+            kind: choice.kind,
             expectedSize: choice.size || -1,
           })
-        : isHd
-          ? plugin
-              .downloadUrl({
-                id: `${entry.id}:v`,
-                url: choice.videoStream.url,
-                fileName: `${baseName}.video.mp4`,
-                kind: 'video',
-              })
-              .then((video) =>
-                plugin
-                  .downloadUrl({
-                    id: `${entry.id}:a`,
-                    url: choice.audioStream.url,
-                    fileName: `${baseName}.audio.m4a`,
-                    kind: 'audio',
-                  })
-                  .then((audio) => ({ videoPath: video?.path, audioPath: audio?.path })),
-              )
-              .then((parts) =>
-                plugin.mux({ id: `${entry.id}:m`, videoPath: parts.videoPath, audioPath: parts.audioPath, fileName: entry.fileName }),
-              )
-          : plugin.downloadUrl({ id: entry.id, url: choice.url, fileName: entry.fileName, kind: choice.kind });
+        : plugin.downloadUrl({ id: entry.id, url: choice.url, fileName: entry.fileName, kind: choice.kind });
   transfer
     .then((result) => {
       activeIds.delete (entry.id);
@@ -1006,40 +1001,55 @@ export const downloader = {
     const plugin = newPipe();
     if (plugin) {
       wireProgress(plugin);
-      // Native: the compiled yt-dlp first (it knows every site and playlists),
-      // NewPipe's extractor as the fallback for YouTube.
-      if (plugin.ytPlaylist && looksLikePlaylist(text)) {
-        try {
-          const list = await plugin.ytPlaylist({ url: text });
-          if (Array.isArray(list?.entries) && list.entries.length) {
+      // A playlist link (or a watch URL carrying list=) is the list itself.
+      // NewPipe handles YouTube/its services natively; yt-dlp covers the rest.
+      if (looksLikePlaylist(text)) {
+        if (plugin.playlist) {
+          try {
+            const list = await plugin.playlist({ url: text });
+            const entries = Array.isArray(list?.entries) ? list.entries : [];
             return {
               playlist: {
-                id: list.id || '',
-                title: list.title || 'Lista',
-                artist: list.artist || '',
+                id: list?.id || '',
+                title: list?.title || 'Lista',
+                artist: list?.artist || '',
+                sourceUrl: list?.sourceUrl || text,
+                itemCount: list?.itemCount || entries.length,
+                entries,
+              },
+            };
+          } catch {
+            // yt-dlp below may still read it.
+          }
+        }
+        if (plugin.ytPlaylist) {
+          const list = await plugin.ytPlaylist({ url: text });
+          const entries = Array.isArray(list?.entries) ? list.entries : [];
+          if (entries.length) {
+            return {
+              playlist: {
+                id: list?.id || '',
+                title: list?.title || 'Lista',
+                artist: list?.artist || '',
                 sourceUrl: text,
-                itemCount: list.itemCount || list.entries.length,
-                entries: list.entries,
+                itemCount: list?.itemCount || entries.length,
+                entries,
               },
             };
           }
-        } catch {
-          // Not a list after all (or yt-dlp could not read it): fall through.
         }
       }
-      if (plugin.ytInfo) {
-        try {
-          const ytData = await plugin.ytInfo({ url: text });
-          if (ytData?.kind === 'playlist') {
-            return { playlist: ytData };
-          }
-          return formatChoicesOf(ytData, { canMp3: true, canMerge: true });
-        } catch {
-          // NewPipe or the engine below.
-        }
+      // Native: NewPipe's extractor (YouTube, SoundCloud, Bandcamp, PeerTube)
+      // first; yt-dlp (no FFmpeg) answers for every site it knows. HD is merged
+      // by the native mux(); without FFmpeg there is no MP3 conversion.
+      try {
+        const info = id ? await plugin.info({ id }) : await plugin.info({ url: text });
+        return formatChoicesOf(info, { canMp3: false, canMerge: true });
+      } catch (newPipeError) {
+        if (!plugin.ytInfo) throw newPipeError;
+        const ytData = await plugin.ytInfo({ url: text });
+        return formatChoicesOf(ytData, { canMp3: false, canMerge: true });
       }
-      const info = id ? await plugin.info({ id }) : await plugin.info({ url: text });
-      return formatChoicesOf(info, { canMp3: true, canMerge: true });
     }
     // Web: yt-dlp through the local engine. The browser cannot run yt-dlp, so
     // the engine does; only when it is not running does the public-instance
@@ -1119,6 +1129,33 @@ export const downloader = {
   },
 
   /**
+   * Search filtered by result kind: "videos" (default), "channels" or
+   * "playlists". Native NewPipe can ask YouTube for each kind; the web
+   * engine only returns videos, so other kinds come back empty there.
+   */
+  async searchSource(query, type = 'videos') {
+    const text = String(query || '');
+    const plugin = newPipe();
+    if (plugin) {
+      const result = await plugin.search({ query: text, limit: 24, type });
+      return Array.isArray(result?.items) ? result.items : [];
+    }
+    const items = await this.searchVideos(text);
+    return type === 'videos' ? items : [];
+  },
+
+  /**
+   * A channel: name, avatar, subscriber count and its first videos. Native
+   * NewPipe extraction (there is no channel view on the web path).
+   */
+  async channel(url) {
+    const text = String(url || '').trim();
+    const plugin = newPipe();
+    if (plugin?.channel) return plugin.channel({ url: text });
+    throw new Error('Ver canales dentro de la app necesita la APK.');
+  },
+
+  /**
    * "Más sugerencias": the videos that follow this one. YouTube's own auto-mix
    * (`list=RD<id>`) is a plain playlist for yt-dlp, so the same code path that
    * lists a playlist lists the suggestions (minus the video being watched).
@@ -1131,6 +1168,8 @@ export const downloader = {
     const cap = Math.min(Math.max(Number(limit) || 20, 1), 50);
     const plugin = newPipe();
     if (plugin) {
+      // Related streams come from yt-dlp's radio list; NewPipe's plugin does
+      // not expose them.
       if (!plugin.ytPlaylist || !id) return [];
       try {
         const list = await plugin.ytPlaylist({ url: `https://www.youtube.com/watch?v=${id}&list=RD${id}` });
@@ -1220,11 +1259,10 @@ export const downloader = {
     const id = entryId();
     const isHd = choice.kind === 'hd';
     const isMp3 = Boolean(choice.audioFormat);
-    // A transfer can be held only when the bytes flow through a loop we own:
-    // the web reader or the native downloadUrl. A yt-dlp job runs in its own
-    // process, so those entries are not pausable.
-    const usesYtDlp = isMp3 || Boolean(choice.ytFormatId || choice.ytPair);
-    const pausable = !plugin || !usesYtDlp;
+    // A yt-dlp job runs in its own process, so it cannot be held; HD pairs and
+    // direct stream URLs flow through our own loop and can.
+    const usesYtProcess = Boolean(choice.ytFormatId) && !isHd;
+    const pausable = !plugin || !usesYtProcess;
     const ext = isMp3 ? choice.audioFormat : isHd ? 'mp4' : extFor(choice.mime, choice.kind);
     const baseName = sanitizeFileName(info.title);
     const fileName = `${baseName}.${ext}`;
@@ -1420,23 +1458,32 @@ export const downloader = {
 
   /** Copies a finished download into the public Downloads/VideoTouch folder. */
   async publish(id) {
+    const pending = publishRequests.get(id);
+    if (pending) return pending;
     const entry = state.entries.find((item) => item.id === id);
     if (!entry?.path && !entry?.blobUrl) throw new Error('Primero termina la descarga.');
+    if (entry.published) return;
     if (!newPipe()) {
       // The browser already saved the file into the user's Downloads folder.
-      patchEntry(id, { published: 'browser' });
+      patchEntry(id, { publishing: false, published: 'browser', publishError: null });
       return;
     }
     if (!entry.path) throw new Error('Primero termina la descarga.');
     const plugin = newPipe();
-    patchEntry(id, { publishing: true });
-    try {
-      const result = await plugin.publish({ path: entry.path, kind: entry.kind });
-      patchEntry(id, { publishing: false, published: result?.uri || result?.path || 'saved' });
-    } catch (error) {
-      patchEntry(id, { publishing: false, publishError: String(error?.message || error) });
-      throw error;
-    }
+    const request = Promise.resolve().then(async() => {
+      patchEntry(id, { publishing: true, publishError: null });
+      try {
+        const result = await plugin.publish({ path: entry.path, kind: entry.kind });
+        patchEntry(id, { publishing: false, published: result?.uri || result?.path || 'saved' });
+      } catch (error) {
+        patchEntry(id, { publishing: false, publishError: String(error?.message || error) });
+        throw error;
+      } finally {
+        publishRequests.delete (id);
+      }
+    });
+    publishRequests.set(id, request);
+    return request;
   },
 
   /** Opens the in-app browser (APK) and resolves with the page and media URLs. */
@@ -1457,11 +1504,14 @@ export const downloader = {
   },
 
   removeEntry(id) {
+    const entry = state.entries.find((item) => item.id === id);
+    if (entry && ['downloading', 'paused'].includes(entry.status) && !entry.heldFromQueue) {
+      this.cancelDownload(id);
+    }
     speeds.delete (id);
     cancelled.delete (id);
     activeIds.delete (id);
     setPaused(id, false);
-    const entry = state.entries.find((item) => item.id === id);
     // The blob URL keeps the file alive in memory, and the native file keeps
     // the space: removing an entry removes both.
     if (entry?.blobUrl) {
@@ -1524,6 +1574,9 @@ export const downloader = {
 
   /** "Convertir a audio": starts an MP3 download from the same source page. */
   convertToMp3(id) {
+    if (newPipe()) {
+      throw new Error('La conversión a MP3 necesita FFmpeg, que no va en esta versión ligera. Descarga el audio en su formato original.');
+    }
     const entry = state.entries.find((item) => item.id === id);
     if (!entry) throw new Error('Ese archivo ya no está en la lista.');
     if (!entry.sourceUrl) {

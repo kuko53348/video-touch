@@ -21,13 +21,20 @@ import org.schabi.newpipe.extractor.downloader.Request;
 import org.schabi.newpipe.extractor.downloader.Response;
 import org.schabi.newpipe.extractor.localization.ContentCountry;
 import org.schabi.newpipe.extractor.localization.Localization;
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.search.SearchExtractor;
 import org.schabi.newpipe.extractor.services.youtube.YoutubeService;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.VideoStream;
 
-import com.yausername.ffmpeg.FFmpeg;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
+import org.schabi.newpipe.extractor.channel.ChannelInfo;
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabExtractor;
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
+
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
 import com.yausername.youtubedl_android.YoutubeDLResponse;
@@ -35,7 +42,6 @@ import com.yausername.youtubedl_android.mapper.VideoFormat;
 import com.yausername.youtubedl_android.mapper.VideoInfo;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 
 import android.app.Activity;
 import android.content.ContentValues;
@@ -97,25 +103,12 @@ public class NewPipePlugin extends Plugin {
     private final java.util.Set<String> pausedDownloads = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private volatile boolean ytInitialized = false;
-    private volatile boolean ytFfmpegInitialized = false;
 
-    /**
-     * One-time yt-dlp bootstrap (extracts the bundled Python on first use;
-     * ffmpeg is attempted separately so info() still works if it cannot be
-     * installed — merging formats is the only feature that needs it).
-     */
+    /** One-time yt-dlp bootstrap: extracts the bundled Python on first use. */
     private void ensureYtInit() throws Exception {
         if (!ytInitialized) {
             YoutubeDL.getInstance().init(getContext());
             ytInitialized = true;
-        }
-        if (!ytFfmpegInitialized) {
-            try {
-                FFmpeg.getInstance().init(getContext());
-                ytFfmpegInitialized = true;
-            } catch (Exception ignored) {
-                // Merging will report yt-dlp's own error if ffmpeg is absent.
-            }
         }
     }
 
@@ -263,26 +256,52 @@ public class NewPipePlugin extends Plugin {
             String query = call.getString("query", "").trim();
             if (query.isEmpty()) throw new Exception("missing query");
             int limit = Math.max(1, Math.min(call.getInt("limit", 20), 50));
+            String type = call.getString("type", "videos");
+            if (!"channels".equals(type) && !"playlists".equals(type)) type = "videos";
             YoutubeService service = ServiceList.YouTube;
             SearchExtractor extractor = service
-                .getSearchExtractor(service.getSearchQHFactory().fromQuery(query, Collections.singletonList("videos"), ""));
+                .getSearchExtractor(service.getSearchQHFactory().fromQuery(query, Collections.singletonList(type), ""));
             // getInitialPage() reads the answer; fetchPage() is what asks for it.
             extractor.fetchPage();
             ListExtractor.InfoItemsPage<InfoItem> page = extractor.getInitialPage();
             JSArray items = new JSArray();
             for (InfoItem item : page.getItems()) {
                 if (items.length() >= limit) break;
-                if (!(item instanceof StreamInfoItem)) continue;
-                StreamInfoItem stream = (StreamInfoItem) item;
-                String id = idOf(stream.getUrl());
-                if (id.isEmpty()) continue;
-                JSObject entry = new JSObject();
-                entry.put("id", id);
-                entry.put("title", stream.getName() == null ? "" : stream.getName());
-                entry.put("artist", stream.getUploaderName() == null ? "" : stream.getUploaderName());
-                entry.put("duration", stream.getDuration());
-                entry.put("thumbnail", bestThumbnail(stream.getThumbnails()));
-                items.put(entry);
+                if ("videos".equals(type) && item instanceof StreamInfoItem) {
+                    StreamInfoItem stream = (StreamInfoItem) item;
+                    String id = idOf(stream.getUrl());
+                    if (id.isEmpty()) continue;
+                    JSObject entry = new JSObject();
+                    entry.put("type", "video");
+                    entry.put("id", id);
+                    entry.put("title", stream.getName() == null ? "" : stream.getName());
+                    entry.put("artist", stream.getUploaderName() == null ? "" : stream.getUploaderName());
+                    entry.put("duration", stream.getDuration());
+                    entry.put("thumbnail", bestThumbnail(stream.getThumbnails()));
+                    items.put(entry);
+                } else if ("channels".equals(type) && item instanceof ChannelInfoItem) {
+                    ChannelInfoItem channel = (ChannelInfoItem) item;
+                    JSObject entry = new JSObject();
+                    entry.put("type", "channel");
+                    entry.put("id", channel.getUrl() == null ? "" : channel.getUrl());
+                    entry.put("title", channel.getName() == null ? "" : channel.getName());
+                    entry.put("artist", channel.getDescription() == null ? "" : channel.getDescription());
+                    entry.put("thumbnail", bestThumbnail(channel.getThumbnails()));
+                    entry.put("subscribers", channel.getSubscriberCount());
+                    entry.put("url", channel.getUrl() == null ? "" : channel.getUrl());
+                    items.put(entry);
+                } else if ("playlists".equals(type) && item instanceof PlaylistInfoItem) {
+                    PlaylistInfoItem list = (PlaylistInfoItem) item;
+                    JSObject entry = new JSObject();
+                    entry.put("type", "playlist");
+                    entry.put("id", list.getUrl() == null ? "" : list.getUrl());
+                    entry.put("title", list.getName() == null ? "" : list.getName());
+                    entry.put("artist", list.getUploaderName() == null ? "" : list.getUploaderName());
+                    entry.put("thumbnail", bestThumbnail(list.getThumbnails()));
+                    entry.put("itemCount", list.getStreamCount());
+                    entry.put("url", list.getUrl() == null ? "" : list.getUrl());
+                    items.put(entry);
+                }
             }
             JSObject result = new JSObject();
             result.put("items", items);
@@ -525,6 +544,105 @@ public class NewPipePlugin extends Plugin {
     }
 
     /**
+     * A playlist: cover, title, uploader, item count and its entries. The
+     * URL may be a playlist page or a watch URL carrying list= (then the
+     * list id wins, as the reader asked for the whole list).
+     */
+    @PluginMethod
+    public void playlist(PluginCall call) {
+        run(call, () -> {
+            String url = call.getString("url", "");
+            if (url == null || url.isEmpty()) throw new Exception("missing url");
+            String listId = "";
+            Matcher listMatch = Pattern.compile("[?&]list=([A-Za-z0-9_-]+)").matcher(url);
+            if (listMatch.find()) listId = listMatch.group(1);
+            String target = listId.isEmpty() ? url : "https://www.youtube.com/playlist?list=" + listId;
+            StreamingService service = ServiceList.YouTube;
+            PlaylistInfo info = PlaylistInfo.getInfo(service, target);
+            JSObject result = new JSObject();
+            result.put("kind", "playlist");
+            result.put("id", info.getId() == null ? listId : info.getId());
+            result.put("title", info.getName() == null ? "Lista" : info.getName());
+            result.put("artist", info.getUploaderName() == null ? "" : info.getUploaderName());
+            result.put("sourceUrl", target);
+            result.put("thumbnail", bestThumbnail(info.getThumbnails()));
+            result.put("itemCount", info.getStreamCount());
+            JSArray entries = new JSArray();
+            if (info.getRelatedItems() != null) for (StreamInfoItem stream : info.getRelatedItems()) {
+                String id = idOf(stream.getUrl());
+                if (id.isEmpty()) continue;
+                JSObject entry = new JSObject();
+                entry.put("id", id);
+                entry.put("title", stream.getName() == null ? "" : stream.getName());
+                entry.put("artist", stream.getUploaderName() == null ? "" : stream.getUploaderName());
+                entry.put("duration", stream.getDuration());
+                entry.put("thumbnail", bestThumbnail(stream.getThumbnails()));
+                entry.put("url", stream.getUrl() == null ? "" : stream.getUrl());
+                entries.put(entry);
+            }
+            result.put("entries", entries);
+            return result;
+        });
+    }
+
+    /**
+     * A channel: name, avatar, description, subscriber count and its first
+     * videos. NewPipe splits a channel into tabs (Videos, Shorts, Playlists…);
+     * the Videos tab is preferred, the first tab is the fallback.
+     */
+    @PluginMethod
+    public void channel(PluginCall call) {
+        run(call, () -> {
+            String url = call.getString("url", "");
+            if (url == null || url.isEmpty()) throw new Exception("missing url");
+            StreamingService service = ServiceList.YouTube;
+            ChannelInfo info = ChannelInfo.getInfo(service, url);
+            JSObject result = new JSObject();
+            result.put("kind", "channel");
+            result.put("id", info.getId() == null ? url : info.getId());
+            result.put("title", info.getName() == null ? "Canal" : info.getName());
+            result.put("description", info.getDescription() == null ? "" : info.getDescription());
+            result.put("thumbnail", bestThumbnail(info.getAvatars()));
+            result.put("subscribers", info.getSubscriberCount());
+            result.put("url", info.getUrl() == null ? url : info.getUrl());
+            ListLinkHandler tabHandler = null;
+            for (ListLinkHandler tab : info.getTabs()) {
+                String tabUrl = tab.getUrl() == null ? "" : tab.getUrl();
+                if (tabUrl.endsWith("/videos") || String.valueOf(tab.getContentFilters()).contains("videos")) {
+                    tabHandler = tab;
+                    break;
+                }
+            }
+            if (tabHandler == null && info.getTabs() != null && !info.getTabs().isEmpty()) {
+                tabHandler = info.getTabs().get(0);
+            }
+            JSArray entries = new JSArray();
+            if (tabHandler != null) {
+                ChannelTabExtractor tabExtractor = service.getChannelTabExtractor(tabHandler);
+                tabExtractor.fetchPage();
+                ListExtractor.InfoItemsPage<InfoItem> page = tabExtractor.getInitialPage();
+                for (InfoItem item : page.getItems()) {
+                    if (entries.length() >= 60) break;
+                    if (!(item instanceof StreamInfoItem)) continue;
+                    StreamInfoItem stream = (StreamInfoItem) item;
+                    String id = idOf(stream.getUrl());
+                    if (id.isEmpty()) continue;
+                    JSObject entry = new JSObject();
+                    entry.put("id", id);
+                    entry.put("title", stream.getName() == null ? "" : stream.getName());
+                    entry.put("artist", stream.getUploaderName() == null ? "" : stream.getUploaderName());
+                    entry.put("duration", stream.getDuration());
+                    entry.put("thumbnail", bestThumbnail(stream.getThumbnails()));
+                    entry.put("url", stream.getUrl() == null ? "" : stream.getUrl());
+                    entries.put(entry);
+                }
+            }
+            result.put("entries", entries);
+            return result;
+        });
+    }
+
+    /**
      * Downloads one already-resolved stream URL (from info) into
      * files/downloads/<kind>/ under a caller-chosen file name, reporting
      * the same dlProgress events as download. The URL comes from the app
@@ -596,7 +714,7 @@ public class NewPipePlugin extends Plugin {
 
     /**
      * Deletes a file this plugin wrote (an entry removed from the queue). The
-     * path is the one download/downloadUrl/ytDownload resolved with; nothing
+     * path is the one download/downloadUrl resolved with; nothing
      * outside the app's own files should ever be passed here.
      */
     @PluginMethod
@@ -933,10 +1051,9 @@ public class NewPipePlugin extends Plugin {
     }
 
     /**
-     * A playlist, channel, album or set: yt-dlp runs with --flat-playlist -J
-     * and every entry it reports comes back (no cap, the list is the list),
-     * each one {id, title, artist, duration, thumbnail, url}. The result
-     * carries kind:"playlist" so the app can tell a list from one video.
+     * A playlist, channel, album or set via yt-dlp (--flat-playlist -J):
+     * every entry {id, title, artist, duration, thumbnail, url}, plus
+     * kind:"playlist" so the app can tell a list from one video.
      */
     @PluginMethod
     public void ytPlaylist(PluginCall call) {
@@ -1002,17 +1119,19 @@ public class NewPipePlugin extends Plugin {
     }
 
     /**
-     * Downloads through yt-dlp itself: formatId is a yt-dlp -f selector
-     * (a single format id, or "videoId+audioId" to merge with ffmpeg into
-     * MP4). Progress is reported on dlProgress by polling the output
-     * folder size against expectedSize when known; cancel(id) destroys the
-     * yt-dlp process (the id is the process id).
+     * Downloads through yt-dlp itself: formatId is a yt-dlp -f selector.
+     * No FFmpeg artifact is bundled, so audio conversion and yt-dlp merging
+     * are not available: HD pairs are downloaded as two streams and merged
+     * by mux(). Progress is polled from the output folder size.
      */
     @PluginMethod
     public void ytDownload(PluginCall call) {
         run(call, () -> {
             String url = call.getString("url", "");
             if (url == null || url.isEmpty()) throw new Exception("missing url");
+            if (!call.getString("audioFormat", "").isEmpty()) {
+                throw new Exception("La conversión de audio necesita FFmpeg, que no va en esta versión.");
+            }
             String id = call.getString("id", "yt");
             String kind = call.getString("kind", "misc");
             if (!"audio".equals(kind) && !"video".equals(kind)) kind = "misc";
@@ -1032,21 +1151,7 @@ public class NewPipePlugin extends Plugin {
             YoutubeDLRequest request = new YoutubeDLRequest(url);
             request.addOption("--no-playlist");
             String formatId = call.getString("formatId", "");
-            if (!formatId.isEmpty()) {
-                request.addOption("-f", formatId);
-                if (formatId.contains("+")) request.addOption("--merge-output-format", "mp4");
-            }
-            // Audio conversion (MP3 for music): yt-dlp downloads the best
-            // audio and hands it to the bundled ffmpeg, so the saved file is
-            // a real .mp3 every player understands — not the raw m4a/opus
-            // stream. audioQuality is ffmpeg's own scale ("320K", "128K").
-            String audioFormat = call.getString("audioFormat", "");
-            if (!audioFormat.isEmpty()) {
-                request.addOption("-x");
-                request.addOption("--audio-format", audioFormat);
-                String audioQuality = call.getString("audioQuality", "");
-                if (!audioQuality.isEmpty()) request.addOption("--audio-quality", audioQuality);
-            }
+            if (!formatId.isEmpty()) request.addOption("-f", formatId);
             request.addOption("-o", new File(dir, baseName + ".%(ext)s").getAbsolutePath());
             java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
             Thread watcher = new Thread(() -> {
@@ -1109,4 +1214,5 @@ public class NewPipePlugin extends Plugin {
             return result;
         });
     }
+
 }
