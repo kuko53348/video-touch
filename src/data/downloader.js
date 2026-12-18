@@ -23,7 +23,7 @@ export const formatBytes = (bytes) => {
 
 export const formatDuration = (seconds) => {
   const total = Math.round(Number(seconds) || 0);
-  if (!total) return '';
+  if (!total || total < 0) return '';
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
@@ -404,10 +404,11 @@ const bestVideoOnly = (info) => {
     .filter((stream) => isDirect(stream) && Number(stream.height) > 0)
     .sort((a, b) => mimeRank(b) - mimeRank(a) || (Number(b.height) || 0) - (Number(a.height) || 0));
   // Instant playback, not a download: the old player never went above a
-  // muxed 720p either. A 1440p stream is heavy to fetch and many WebViews
-  // cannot decode it at all (measured: itag 400 -> Format error). Keep the
-  // best under 720, else the smallest one there is.
-  const light = videos.filter((stream) => Number(stream.height) <= 720);
+  // muxed 720p either. High streams are heavy to fetch and many WebViews
+  // cannot decode them (measured: itag 400 1440p and itag 298 720p60 ->
+  // Format error on the owner's phone). Keep the best under 480, else the
+  // smallest one there is.
+  const light = videos.filter((stream) => Number(stream.height) <= 480);
   return light[0] || videos[videos.length - 1] || null;
 };
 const bestAudioStream = (info) =>
@@ -1290,31 +1291,34 @@ export const downloader = {
     };
     const plugin = newPipe();
     if (plugin) {
+      // The fast sources run together: the related list and a title search
+      // both answer in a second or two, and each paints as it lands.
+      const title = String(item?.title || '').trim();
+      const fast = [];
       if (id) {
-        try {
-          const info = await sharedInfo(plugin, id);
-          if (keep(info?.related) >= cap) return collected;
-        } catch {
-          // The mix below may still answer.
-        }
+        fast.push(
+          sharedInfo(plugin, id)
+            .then((info) => keep(info?.related))
+            .catch (() => 0),
+        );
       }
+      const artist = String(item?.artist || '').trim();
+      for (const query of [title, artist !== title ? artist : ''].filter(Boolean)) {
+        fast.push(
+          plugin
+            .search({ query, limit: cap })
+            .then((result) => keep(result?.items))
+            .catch (() => 0),
+        );
+      }
+      await Promise.allSettled(fast);
+      if (collected.length >= cap) return collected;
       if (plugin.ytPlaylist && id && collected.length < cap) {
         try {
           const list = await plugin.ytPlaylist({ url: `https://www.youtube.com/watch?v=${id}&list=RD${id}` });
           if (keep(list?.entries) >= cap) return collected;
         } catch {
           // Keep what the first source gave.
-        }
-      }
-      // Still short: a title search fills the rest (skipped when the list is
-      // already long enough to read).
-      const title = String(item?.title || '').trim();
-      if (title && collected.length < cap && collected.length < 80) {
-        try {
-          const result = await plugin.search({ query: title, limit: cap - collected.length + 1 });
-          keep(result?.items);
-        } catch {
-          // Keep what we have.
         }
       }
       return collected;
@@ -1455,6 +1459,11 @@ export const downloader = {
   async preparePlayable(item) {
     const plugin = newPipe();
     if (!plugin?.ytDownload) throw new Error('Preparar el vídeo necesita la APK.');
+    // A 4-hour show would download for hours before the first frame: the
+    // same limit applies here as in playable().
+    if (Number(item?.duration) > PLAYBACK_MAX_SECONDS) {
+      throw new Error('El vídeo es demasiado largo para preparar una copia: usa Descargar.');
+    }
     const text = String(item?.url || item?.sourceUrl || '').trim();
     const id = item?.id || parseYouTubeId(text);
     const pageUrl = /^https?:\/\//i.test(text) ? text : id ? WATCH_URL(id) : '';

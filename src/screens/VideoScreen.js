@@ -358,6 +358,9 @@ export const VideoScreen = () => {
         });
         videoEl.addEventListener('seeking', () => {
             if (leaving || syncingVideo || !audioEl) return;
+            // A broken picture can seek itself (it does: to the end, on an
+            // error) - that must never drag the sound with it.
+            if (videoEl.error || !videoEl.readyState) return;
             const at = Number(videoEl.currentTime) || 0;
             if (Math.abs(audioEl.currentTime - at) > 0.2) {
                 try {

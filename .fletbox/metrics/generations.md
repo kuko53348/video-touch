@@ -297,3 +297,7 @@ findings back.
 | 2026-12-18T19:23:30.344Z | video-touch | ✓ | — | — |
 | 2026-12-18T19:33:34.205Z | video-touch | ✗ | format | FORMAT_NEEDED |
 | 2026-12-18T19:33:44.836Z | video-touch | ✓ | — | — |
+| 2026-12-18T19:51:49.054Z | video-touch | ✗ | syntax, format, types, tests | SYNTAX_ERROR, FORMAT_NEEDED, TYPE_ERROR, TEST_SUITE_FAILED |
+| 2026-12-18T19:52:02.489Z | video-touch | ✓ | — | — |
+| 2026-12-18T19:54:12.122Z | video-touch | ✓ | — | — |
+| 2026-12-18T19:56:37.231Z | video-touch | ✓ | — | — |
