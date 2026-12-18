@@ -113,8 +113,16 @@ export const VideoScreen = () => {
         // screen: it read as debug text under the picture.
         if (reason) console.warn('[video] embed:', reason);
         // The iframe is transparent until YouTube paints: a dark backdrop
-        // turns the swap into a fade instead of a white flash.
-        paintPlayer([Video({ src: pageUrl, width: '100%', bgColor: colors.overlay })]);
+        // turns the swap into a fade instead of a white flash, and the short
+        // fade-in makes the replacement read as a transition.
+        injectKeyframes('vt-player-in', 'from { opacity: 0; } to { opacity: 1; }');
+        paintPlayer([
+            Container({
+                width: '100%',
+                animation: 'vt-player-in 180ms ease',
+                children: [Video({ src: pageUrl, width: '100%', bgColor: colors.overlay })]
+            })
+        ]);
     };
 
     // The placeholders keep YouTube's own proportions (a 16:9 player, 160x90
