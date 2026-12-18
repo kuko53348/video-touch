@@ -1,41 +1,61 @@
 // database/backgrounds.js
-// The app's background presets: one gradient per id, kept in reactive state so
-// the shell repaints when the Settings screen changes it. On top of it, the
-// doodle wallpaper behind everything.
+// The app's background system: a gradient per preset (the shell repaints when
+// the reader changes it in Settings), the "cover" one tinted by the video that
+// is open, and the wallpaper doodle behind everything.
 import { useState, Storage } from 'flet-box';
 
 export const BACKGROUNDS = [
+    { id: 'cover', label: 'Carátula' },
     { id: 'default', label: 'Default' },
     { id: 'ocean', label: 'Ocean' },
     { id: 'sunset', label: 'Sunset' },
-    { id: 'forest', label: 'Forest' }
+    { id: 'forest', label: 'Forest' },
+    { id: 'black', label: 'Negro' }
 ];
 
 const GRADIENTS = {
     default: '',
     ocean: 'linear-gradient(160deg, #0b2545 0%, #13315c 55%, #08101c 100%)',
     sunset: 'linear-gradient(160deg, #3b0d1a 0%, #7a1f3d 55%, #14060b 100%)',
-    forest: 'linear-gradient(160deg, #0b2a1d 0%, #14532d 55%, #06130c 100%)'
+    forest: 'linear-gradient(160deg, #0b2a1d 0%, #14532d 55%, #06130c 100%)',
+    black: '#000000'
 };
 
 // ── The wallpaper ─────────────────────────────────────────────────────────
 // The neon icon sheet behind every screen: it is what the reader sees far
 // away behind the content, so it only has to be texture - the screens keep
 // their own opaque surfaces on top of it.
-// Baked into the asset on purpose: 5% alpha and an 8px blur, so the
-// wallpaper never competes with the text (generated once with sharp:
-// blur(8).ensureAlpha(0.05), downscaled to 768px wide and palette-compressed).
 export const backgroundPattern = () => 'url(./src/assets/wallpaper.png)';
+
+// ── The "cover" background ────────────────────────────────────────────────
+// Tinted by whatever the reader has open: the video's own artwork, darkened
+// so text stays readable on top. It repaints when a video opens, so the shell
+// asks for the current value through the reactive state below.
+const COVER_TINT = 'linear-gradient(180deg, rgba(9, 9, 11, 0.45) 0%, rgba(9, 9, 11, 0.92) 78%)';
+const coverGradient = (url) => (url ? `${COVER_TINT}, url("${url}") center / cover no-repeat` : '');
 
 const stored = Storage.getData('background') || 'default';
 const [background, setBackgroundState] = useState('template-background', stored);
-const [gradient, setGradientState] = useState('template-background-gradient', GRADIENTS[stored] || '');
+const [coverUrl, setCoverState] = useState('template-background-cover', '');
+const [gradient, setGradientState] = useState(
+    'template-background-gradient',
+    stored === 'cover' ? coverGradient(Storage.getData('background-cover') || '') : GRADIENTS[stored] || ''
+);
 
 export const currentBackground = () => background;
 export const backgroundGradient = () => gradient;
 
+/** The video page calls this when it opens a video: the cover background follows it. */
+export const setBackgroundCover = (url) => {
+    const clean = String(url || '');
+    if (!clean || clean === coverUrl) return;
+    Storage.saveData('background-cover', clean);
+    setCoverState(clean);
+    if (background === 'cover') setGradientState(coverGradient(clean));
+};
+
 export const changeBackground = (id) => {
     Storage.saveData('background', id);
     setBackgroundState(id);
-    setGradientState(GRADIENTS[id] || '');
+    setGradientState(id === 'cover' ? coverGradient(coverUrl || Storage.getData('background-cover') || '') : GRADIENTS[id] || '');
 };

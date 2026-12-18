@@ -28,6 +28,7 @@ import {
 } from 'flet-box';
 import { downloader, formatDuration } from '../data/downloader.js';
 import { getPreview, setPreview } from '../data/preview.js';
+import { setBackgroundCover } from '../database/backgrounds.js';
 import { playbackLog } from '../data/playbackLog.js';
 import { APP_NAME, APP_VERSION } from '../core/appInfo.js';
 import { autoplayOn } from '../data/playerPrefs.js';
@@ -72,6 +73,9 @@ export const VideoScreen = () => {
             ]
         });
     }
+
+    // The "cover" background follows what the reader is watching.
+    setBackgroundCover(item.thumbnail || '');
 
     const pageUrl = item.url || (item.id ? `https://www.youtube.com/watch?v=${item.id}` : '');
     const isYouTube = /(?:youtube\.com|youtu\.be)/i.test(pageUrl);

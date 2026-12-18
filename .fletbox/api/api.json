@@ -220775,7 +220775,7 @@
         "members": []
       },
       "documented": [],
-      "readsCount": 27,
+      "readsCount": 29,
       "props": [
         {
           "prop": "accentColor",
@@ -220865,7 +220865,7 @@
           "engine": null,
           "aliasOf": [],
           "read": true,
-          "default": "\"solid\"",
+          "default": "getUiPref(\"appbar\")",
           "structural": false,
           "sample": "\"appBarTheme\""
         },
@@ -221084,7 +221084,7 @@
           "engine": null,
           "aliasOf": [],
           "read": true,
-          "default": "\"solid\"",
+          "default": "getUiPref(\"bartheme\")",
           "structural": false,
           "sample": "\"barTheme\""
         },
@@ -221587,6 +221587,20 @@
           "default": null,
           "structural": false,
           "sample": "\"light\""
+        },
+        {
+          "prop": "communityUrl",
+          "declared": true,
+          "own": true,
+          "type": "string | null",
+          "optional": true,
+          "declaredBy": "SettingsScreenProps",
+          "engine": null,
+          "aliasOf": [],
+          "read": true,
+          "default": "null",
+          "structural": false,
+          "sample": "\"communityUrl\""
         },
         {
           "prop": "cursor",
@@ -222285,7 +222299,7 @@
           "engine": null,
           "aliasOf": [],
           "read": true,
-          "default": "\"filled\"",
+          "default": "getUiPref(\"icons\")",
           "structural": false,
           "sample": "\"iconPack\""
         },
@@ -222470,6 +222484,20 @@
           "default": null,
           "structural": false,
           "sample": "16"
+        },
+        {
+          "prop": "license",
+          "declared": true,
+          "own": true,
+          "type": "string",
+          "optional": true,
+          "declaredBy": "SettingsScreenProps",
+          "engine": null,
+          "aliasOf": [],
+          "read": true,
+          "default": "\"\"",
+          "structural": false,
+          "sample": "\"license\""
         },
         {
           "prop": "lineClamp",
@@ -222838,7 +222866,7 @@
           "engine": null,
           "aliasOf": [],
           "read": true,
-          "default": "\"solid\"",
+          "default": "getUiPref(\"nav\")",
           "structural": false,
           "sample": "\"navStyle\""
         },
@@ -224287,11 +224315,13 @@
           "backgrounds",
           "barTheme",
           "barThemes",
+          "communityUrl",
           "frameworkRepo",
           "iconPack",
           "iconPacks",
           "language",
           "languages",
+          "license",
           "navStyle",
           "navStyles",
           "onAppBarTheme",

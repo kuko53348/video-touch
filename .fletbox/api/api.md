@@ -11098,7 +11098,7 @@ Docs: `docs/widget/Scaffold.md` · Source: `src/src/navigations/Scaffold.js`
 | `alignItems` | `'flex-start' \| 'center' \| 'flex-end' \| 'start' \| 'end' \| 'baseline' \| 'stretch'` | `alignItems` |  |  |
 | `alignSelf` | `AlignSelf` | `alignSelf` | `selfAlign` |  |
 | `animation` | `string` | `animation` |  |  |
-| `appBarTheme` | `string` | `—` |  | default `"solid"` |
+| `appBarTheme` | `string` | `—` |  | default `getUiPref("appbar")` |
 | `appName` | `string` | `—` |  | default `"FletBox App"` |
 | `appRepo` | `string \| null` | `—` |  | default `null` |
 | `appVersion` | `string` | `—` |  | default `"1.0.0"` |
@@ -11111,7 +11111,7 @@ Docs: `docs/widget/Scaffold.md` · Source: `src/src/navigations/Scaffold.js`
 | `backgroundColor` | `Color` | `backgroundColor` | `bg` `bgColor` |  |
 | `backgroundGuide` | `boolean` | `—` |  | default `true` |
 | `backgrounds` | `Array<{ id: string; label: string }>` | `—` |  | default `[]` |
-| `barTheme` | `string` | `—` |  | default `"solid"` |
+| `barTheme` | `string` | `—` |  | default `getUiPref("bartheme")` |
 | `barThemes` | `Array<{ id: string; label: string }>` | `—` |  | default `[ { id: "solid", label: "Solid" }, { id: "glass", label: "Liquid glass" }, { id: "neon", label: "Neon" }, { id: "floating", label: "Floating pill" }, { id: "bounce", label: "Bounce" }, { id: "spotlight", label: "Spotlight" }, { id: "neon-wave", label: "Neon wave" }, ]` |
 | `bgBlur` | `number` | `bgBlur` |  |  |
 | `bgColor` | `Color` | `backgroundColor` | `bg` `backgroundColor` |  |
@@ -11138,6 +11138,7 @@ Docs: `docs/widget/Scaffold.md` · Source: `src/src/navigations/Scaffold.js`
 | `clipPath` | `string` | `clipPath` |  |  |
 | `color` | `Color` | `color` | `textColor` |  |
 | `colorScheme` | `'light' \| 'dark' \| 'light dark' \| 'dark light' \| 'normal' \| 'only light' \| string` | `colorScheme` |  |  |
+| `communityUrl` | `string \| null` | `—` |  | default `null` |
 | `cursor` | `string` | `cursor` |  |  |
 | `disableTransform` | `boolean` | `disableTransform` |  |  |
 | `disabled` | `boolean` | `disabled` |  |  |
@@ -11174,7 +11175,7 @@ Docs: `docs/widget/Scaffold.md` · Source: `src/src/navigations/Scaffold.js`
 | `gridTemplateColumns` | `string` | `gridTemplateColumns` |  |  |
 | `gridTemplateRows` | `string` | `gridTemplateRows` |  |  |
 | `height` | `Size` | `height` | `h` |  |
-| `iconPack` | `string` | `—` |  | default `"filled"` |
+| `iconPack` | `string` | `—` |  | default `getUiPref("icons")` |
 | `iconPacks` | `Array<{ id: string; label: string }>` | `—` |  | default `[ { id: "filled", label: "Filled" }, { id: "rounded", label: "Rounded" }, { id: "rounded-medium", label: "Rounded Medium" }, { id: "outlined", label: "Outlined" }, { id: "sharp", label: "Sharp" }, ]` |
 | `id` | `string` | `id` |  |  |
 | `inset` | `Size` | `inset` |  |  |
@@ -11185,6 +11186,7 @@ Docs: `docs/widget/Scaffold.md` · Source: `src/src/navigations/Scaffold.js`
 | `language` | `string` | `language` |  |  |
 | `languages` | `Array<{ id: string; label: string }>` | `—` |  | default `[]` |
 | `left` | `Size` | `left` |  |  |
+| `license` | `string` | `—` |  | default `""` |
 | `lineClamp` | `number` | `WebkitLineClamp` |  |  |
 | `listStyle` | `string` | `listStyle` |  |  |
 | `margin` | `Margin` | `margin` | `m` |  |
@@ -11202,7 +11204,7 @@ Docs: `docs/widget/Scaffold.md` · Source: `src/src/navigations/Scaffold.js`
 | `ml` | `Size` | `marginLeft` | `marginLeft` `mx` `marginHorizontal` |  |
 | `mr` | `Size` | `marginRight` | `marginRight` |  |
 | `mt` | `Size` | `marginTop` | `marginTop` `my` `marginVertical` |  |
-| `navStyle` | `string` | `—` |  | default `"solid"` |
+| `navStyle` | `string` | `—` |  | default `getUiPref("nav")` |
 | `navStyles` | `Array<{ id: string; label: string }>` | `—` |  | default `[ { id: "solid", label: "Solid" }, { id: "glass", label: "Glass (blur)" }, { id: "rounded", label: "Rounded" }, ]` |
 | `onAppBarTheme` | `(id: string) => void` | `—` |  |  |
 | `onBackground` | `(id: string) => void` | `—` |  |  |

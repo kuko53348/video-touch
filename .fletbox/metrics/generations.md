@@ -326,3 +326,11 @@ findings back.
 | 2026-12-18T21:26:12.567Z | video-touch | ✓ | — | — |
 | 2026-12-18T21:28:19.448Z | video-touch | ✓ | — | — |
 | 2026-12-18T21:30:02.826Z | video-touch | ✓ | — | — |
+| 2026-12-18T21:31:44.559Z | video-touch | ✓ | — | — |
+| 2026-12-18T21:32:59.270Z | video-touch | ✓ | — | — |
+| 2026-12-18T21:37:41.242Z | video-touch | ✓ | — | — |
+| 2026-12-18T21:41:56.807Z | video-touch | ✓ | — | — |
+| 2026-12-18T21:53:28.627Z | video-touch | ✓ | — | — |
+| 2026-12-18T21:57:00.480Z | video-touch | ✗ | api, types, surface | UNKNOWN_PROP, TYPE_ERROR, INVENTED_PROP |
+| 2026-12-18T21:57:15.058Z | video-touch | ✗ | api, types, surface | UNKNOWN_PROP, TYPE_ERROR, INVENTED_PROP |
+| 2026-12-18T21:58:11.259Z | video-touch | ✓ | — | — |

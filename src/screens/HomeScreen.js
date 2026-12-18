@@ -701,6 +701,8 @@ export const HomeScreen = () => {
     fullWidth: true,
     variant: 'outlined',
     borderRadius: 999,
+    // Frosted pill: the wallpaper behind it blurs through the field.
+    backdropBlur: 8,
     onEnter: (value) => {
       urlText = value;
       homeState.urlText = value;
