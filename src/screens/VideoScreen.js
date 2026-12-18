@@ -20,6 +20,8 @@ import {
     SnackBar,
     injectKeyframes,
     clipboard,
+    getErrors,
+    formatErrorReport,
     goTo,
     useParams,
     colors
@@ -27,6 +29,7 @@ import {
 import { downloader, formatDuration } from '../data/downloader.js';
 import { getPreview, setPreview } from '../data/preview.js';
 import { playbackLog } from '../data/playbackLog.js';
+import { APP_NAME, APP_VERSION } from '../core/appInfo.js';
 import { autoplayOn } from '../data/playerPrefs.js';
 import { openFormatSheet } from '../ui/formatSheet.js';
 import { videoRow } from '../ui/videoRow.js';
@@ -868,11 +871,19 @@ export const VideoScreen = () => {
                                 { text: 'Compartir', icon: 'share', onPress: shareVideo },
                                 { text: 'Abrir en el navegador', icon: 'open_in_new', onPress: openExternal },
                                 {
-                                    text: 'Copiar diagnóstico',
+                                    text: 'Enviar error',
                                     icon: 'bug_report',
                                     onPress: () => {
-                                        clipboard.copy(playbackLog.text());
-                                        notify('Diagnóstico copiado');
+                                        // One paste for a person or an AI: the
+                                        // framework's journal (exceptions)
+                                        // plus this page's playback failures.
+                                        const captured = getErrors().length;
+                                        const report = formatErrorReport({
+                                            app: `${APP_NAME} ${APP_VERSION}`,
+                                            note: `Diagnóstico de reproducción:\n${playbackLog.text()}`
+                                        });
+                                        clipboard.copy(report);
+                                        notify(captured ? 'Informe de error copiado' : 'Sin errores: entorno copiado');
                                     }
                                 }
                             ]
