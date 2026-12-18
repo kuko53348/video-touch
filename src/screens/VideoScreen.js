@@ -506,11 +506,13 @@ export const VideoScreen = () => {
             mediaReady();
         });
 
-        videoStatus = Text({ text: '', size: 12, color: colors.textSecondary, lineHeight: 1.5 });
+        // The technical detail goes to the playback log and the console,
+        // never under the picture: it read like debug text to the reader.
+        videoStatus = null;
         videoWrap = Container({
             width: '100%',
             gap: 4,
-            children: [Container({ width: '100%', children: [videoEl] }), videoStatus]
+            children: [Container({ width: '100%', children: [videoEl] })]
         });
 
         // A record turning with the video's own cover, not a frozen frame:
@@ -628,7 +630,7 @@ export const VideoScreen = () => {
         });
         audioEl.addEventListener('ended', () => discEl?.update({ animation: 'none' }));
 
-        audioStatus = Text({ text: '', size: 12, color: colors.textSecondary, lineHeight: 1.5, align: 'center', width: '100%' });
+        audioStatus = null;
         audioWrap = Column({
             width: '100%',
             children: [
@@ -671,8 +673,7 @@ export const VideoScreen = () => {
                     paddingTop: 4,
                     paddingBottom: 4,
                     children: [playHostEl, timeLabelEl, seekEl]
-                }),
-                audioStatus
+                })
             ]
         });
 
