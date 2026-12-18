@@ -106,20 +106,10 @@ export const VideoScreen = () => {
         } catch {
             // Already gone.
         }
-        paintPlayer(
-            [
-                Video({ src: pageUrl, width: '100%' }),
-                reason
-                    ? Container({
-                        width: '100%',
-                        paddingLeft: 16,
-                        paddingRight: 16,
-                        paddingTop: 8,
-                        children: [Text({ text: reason, size: 12, color: colors.textSecondary, lineHeight: 1.5 })]
-                    })
-                    : null
-            ].filter(Boolean)
-        );
+        // The reason is for the playback log and the console, not for the
+        // screen: it read as debug text under the picture.
+        if (reason) console.warn('[video] embed:', reason);
+        paintPlayer([Video({ src: pageUrl, width: '100%' })]);
     };
 
     // The placeholders keep YouTube's own proportions (a 16:9 player, 160x90
