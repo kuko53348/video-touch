@@ -7,7 +7,7 @@ import { runApp, Scaffold, Row, Container, Text, Icon, goTo, getCurrentPath, col
 // system is decoration.
 import './database/themes.js';
 import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
-import { backgroundGradient } from './database/backgrounds.js';
+import { backgroundGradient, backgroundPattern, backgroundPatternSize } from './database/backgrounds.js';
 import { PreferencesScreen } from './screens/PreferencesScreen.js';
 import { Sidebar, sidebarWidth } from './ui/Sidebar.js';
 import { HomeScreen } from './screens/HomeScreen.js';
@@ -83,6 +83,10 @@ const BottomNav = () => {
 const app = Scaffold({
     // The background preset the Settings screen writes, bound reactively.
     gradient: backgroundGradient(),
+    // The doodle wallpaper behind every screen, tiled at its own tile size.
+    bgImage: backgroundPattern(),
+    bgRepeat: 'repeat',
+    bgSize: backgroundPatternSize(),
     routes: {
         '/': HomeScreen,
         '/descargas/ajustes': DownloadSettingsScreen,
