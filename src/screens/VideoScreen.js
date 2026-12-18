@@ -186,6 +186,9 @@ export const VideoScreen = () => {
     // the downloaded copy, so sound comes back without reopening the video.
     let renewals = 0;
     let preparedTried = false;
+    // One cheap retry of the same source (a new connection at the same
+    // position) before spending an extraction on fresh links.
+    let reloadTried = false;
 
     const describeFailure = (what, element) => {
         const error = element.error;
@@ -313,6 +316,31 @@ export const VideoScreen = () => {
         console.warn('[video]', line);
         const at = clockTime();
         const wasPlaying = Boolean(audioEl && !audioEl.paused);
+        // A read error is often one bad connection, not a dead link: reopen
+        // the same source at the same second first.
+        if (!reloadTried && element?.error?.code !== 4) {
+            const source = element.currentSrc || element.src;
+            if (source) {
+                reloadTried = true;
+                onStatus(`${line}. Reconectando…`);
+                element.addEventListener(
+                    'loadedmetadata',
+                    () => {
+                        if (leaving) return;
+                        try {
+                            element.currentTime = at;
+                        } catch {
+                            // Not seekable yet.
+                        }
+                        if (wasPlaying) element.play().catch (() => {});
+                    },
+                    { once: true }
+                );
+                element.src = source;
+                element.load();
+                return;
+            }
+        }
         if (renewals < 2) {
             renewals += 1;
             onStatus(`${line}. Renovando el enlace…`);
@@ -321,7 +349,7 @@ export const VideoScreen = () => {
             await new Promise((resolve) => setTimeout(resolve, 700 * renewals));
             if (leaving) return;
             try {
-                const fresh = await downloader.playable(item);
+                const fresh = await downloader.playable(item, { fresh: true });
                 if (leaving) return;
                 if (fresh && !sameMedia(fresh, resolvedMedia)) {
                     swapSources(fresh, at, wasPlaying, videoOnly);
@@ -463,6 +491,7 @@ export const VideoScreen = () => {
         const mediaReady = () => {
             renewals = 0;
             preparedTried = false;
+            reloadTried = false;
             setVideoStatus('');
             setAudioStatus('');
         };

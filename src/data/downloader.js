@@ -1352,7 +1352,8 @@ export const downloader = {
    * into a temp MP4 and streams it; without the engine the public instance's
    * muxed stream is used.
    */
-  async playable(item) {
+  async playable(item, options = {}) {
+    const fresh = Boolean(options?.fresh);
     const text = String(item?.url || item?.sourceUrl || '').trim();
     const id = item?.id || parseYouTubeId(text);
     const pageUrl = /^https?:\/\//i.test(text) ? text : id ? WATCH_URL(id) : '';
@@ -1409,7 +1410,9 @@ export const downloader = {
       };
       if (id) {
         try {
-          const picked = pick(await withRetry(() => sharedInfo(plugin, id)));
+          // A renewal must not read the cached answer: it is the one that
+          // just failed (the cache only saves the first extraction).
+          const picked = pick(await withRetry(() => (fresh ? plugin.info({ id }) : sharedInfo(plugin, id))));
           if (picked) return picked;
           problems.push('NewPipe: sin formato que este reproductor entienda');
         } catch (error) {
