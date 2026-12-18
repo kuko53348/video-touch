@@ -183,7 +183,6 @@ export const HomeScreen = () => {
   const historyFab = FloatingActionButton({
     id: 'home-search-history',
     icon: 'search',
-    mini: true,
     backgroundColor: colors.primary,
     foregroundColor: colors.onPrimary,
     position: 'absolute',
