@@ -140,12 +140,12 @@ export const HomeScreen = () => {
   });
   clipboardInbox.sync();
   const playlistHost = Column({ width: '100%', gap: 4 });
-  const searchHost = Column({ width: '100%', gap: 4, paddingTop: 4 });
+  const searchHost = Column({ width: '100%', gap: 4 });
   const trendingHost = Column({ width: '100%', gap: 4 });
   const tabsRowHost = Row({ width: 'max-content', gap: 24, paddingLeft: 16, paddingRight: 16, paddingTop: 16 });
   const tabsHost = Container({ width: '100%', overflowX: 'auto', children: [tabsRowHost] });
   // paddingTop also when the brand folds: the field must not stick to the tabs.
-  const heroHost = Column({ width: '100%', maxWidth: 480, alignSelf: 'center', gap: 16, paddingTop: 16, paddingLeft: 16, paddingRight: 16, alignItems: 'center' });
+  const heroHost = Column({ width: '100%', maxWidth: 480, alignSelf: 'center', gap: 16, paddingTop: 8, paddingLeft: 16, paddingRight: 16, alignItems: 'center' });
   // flexShrink 0: when the keyboard or a short screen squeezes the body, the
   // results scroller gives way, never the brand and the field.
   const heroArea = Container({ width: '100%', alignItems: 'center', overflow: 'visible', flexShrink: 0, children: [heroHost] });
@@ -695,7 +695,6 @@ export const HomeScreen = () => {
     fullWidth: true,
     variant: 'outlined',
     borderRadius: 999,
-    paddingTop: 8,
     onEnter: (value) => {
       urlText = value;
       homeState.urlText = value;
@@ -748,7 +747,7 @@ export const HomeScreen = () => {
     window.open(url, '_blank', 'noopener');
   };
 
-  const sourceRowHost = Row({ width: 'max-content', gap: 8, paddingTop: 8, paddingBottom: 4 });
+  const sourceRowHost = Row({ width: 'max-content', gap: 8, paddingTop: 4, paddingBottom: 4 });
   const sourceTabsHost = Container({ width: '100%', overflowX: 'auto', visible: false, children: [sourceRowHost] });
   paintSourceTabs = () => {
     sourceRowHost.update({
@@ -937,7 +936,7 @@ export const HomeScreen = () => {
     minHeight: 0,
     overflow: 'hidden',
     justifyContent: 'center',
-    gap: 16,
+    gap: 8,
     children: [heroArea, scrollContent],
   });
   const root = Stack({
