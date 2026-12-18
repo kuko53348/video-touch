@@ -47,8 +47,21 @@ export const defaultChoiceOf = (info, preferredKind = '') => {
  * Opens the format sheet for an analyzed `info`. The person picks one row and
  * presses "Descargar"; the download enters the same queue as always.
  */
+// The last format the reader picked, so reopening the sheet preselects it
+// instead of jumping back to the default.
+let lastChoiceKey = '';
+
+const choiceKey = (option) => {
+  const height = String(option.label || '').match(/(\d{3,4})p/)?.[1] || '';
+  return [option.kind, option.audioFormat || '', option.audioQuality || '', height].join(':');
+};
+
 export const openFormatSheet = (info, options = {}) => {
   let chosen = defaultChoiceOf(info, options.preferredKind);
+  if (lastChoiceKey) {
+    const remembered = allChoicesOf(info).find((option) => choiceKey(option) === lastChoiceKey);
+    if (remembered) chosen = remembered;
+  }
   const host = Column({ width: '100%', gap: 0, paddingBottom: 8 });
 
   // No header bar: the sheet opens straight on the format rows (a drag
@@ -57,6 +70,8 @@ export const openFormatSheet = (info, options = {}) => {
     content: host,
     showCloseButton: false,
     maxHeight: '85%',
+    ...(options.zIndex ? { zIndex: options.zIndex } : {}),
+    ...(options.overlayZIndex ? { overlayZIndex: options.overlayZIndex } : {}),
     onClose: () => {
       if (typeof options.onClose === 'function') options.onClose();
       sheet.destroy();
@@ -141,6 +156,14 @@ export const openFormatSheet = (info, options = {}) => {
         fullWidth: true,
         onPress: () => {
           if (!chosen) return;
+          lastChoiceKey = choiceKey(chosen);
+          // A caller that wants the choice (a batch of entries) gets it
+          // instead of a single download.
+          if (typeof options.onChoose === 'function') {
+            options.onChoose(chosen, info);
+            sheet.close();
+            return;
+          }
           dropToDownloadsTab(downloadButton);
           downloader.startDownload(info, chosen);
           sheet.close();

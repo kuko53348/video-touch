@@ -1,16 +1,18 @@
 // screens/HomeScreen.js — paste a link (or get one shared into the app),
 // search, and pick a format. One purpose: leave this screen with a download
 // started in the Descargas tab.
-import { Column, Row, Container, Text, Icon, Input, Button, Chip, goTo, colors } from 'flet-box';
+import { Column, Row, Container, Stack, FloatingActionButton, Text, Icon, Image, Input, Button, Chip, Modal, goTo, colors } from 'flet-box';
 import { downloader, parseYouTubeId } from '../data/downloader.js';
 import { playlistQueue } from '../data/playlistQueue.js';
 import { playlists } from '../data/playlists.js';
 import { concurrencyNow } from '../data/downloadPrefs.js';
 import { newPipe } from '../data/native.js';
 import { setPreview } from '../data/preview.js';
-import { openFormatSheet } from '../ui/formatSheet.js';
+import { clearSearchHistory, recordSearch, selectSearch } from '../data/searchHistory.js';
+import { openFormatSheet, audioChoicesOf, videoChoicesOf, defaultChoiceOf as pickDefaultChoice } from '../ui/formatSheet.js';
 import { clipboardInbox, extractLinks } from '../data/linkGrabber.js';
 import { videoRow } from '../ui/videoRow.js';
+import { channelCard, playlistCard, openEntriesDrawer } from '../ui/mediaCards.js';
 import { sectionTitle, tab, pill } from '../ui/components.js';
 const genreOptions = [
   'Salsa', 'Bachata', 'Merengue', 'Reggaetón', 'Rock', 'Pop',
@@ -27,6 +29,8 @@ const homeState = {
   playlist: null,
   errorText: '',
   searchItems: [],
+  searchHistory: [],
+  hasSearched: false,
   trendingItems: [],
   musicaItems: [],
   mode: 'buscar',
@@ -37,16 +41,21 @@ export const HomeScreen = () => {
   let playlist = homeState.playlist;
   let busy = false;
   let errorText = homeState.errorText;
+  let hasSearched = homeState.hasSearched;
   // A neutral line after a batch: "3 en cola · 1 no se pudo analizar".
   let noticeText = '';
+  let clipboardVisible = false;
   let searchItems = homeState.searchItems;
   let trendingItems = homeState.trendingItems;
   let musicaItems = homeState.musicaItems;
   let mode = homeState.mode;
+  if (mode === 'youtube') mode = 'buscar';
+  let paintHomeLayout = () => {};
+  let loadMusicLists = () => {};
+  let paintSourceTabs = () => {};
 
   const TABS = [
     { id: 'buscar', label: 'Buscar' },
-    { id: 'youtube', label: 'YouTube' },
     { id: 'musica', label: 'Música' },
     { id: 'mas', label: 'Más' },
   ];
@@ -62,11 +71,15 @@ export const HomeScreen = () => {
       ),
     });
     heroHost.update({ visible: mode !== 'mas' });
+    urlField.update({ visible: mode !== 'musica' });
     searchHost.update({ visible: mode !== 'mas' });
+    paintSearchHistory();
+    paintSourceTabs();
     trendingHost.update({ visible: mode === 'youtube' });
+    if (mode === 'musica') loadMusicLists();
     musicaHost.update({ visible: mode === 'musica' });
     masHost.update({ visible: mode === 'mas' });
-    paintHeroArea();
+    paintHomeLayout();
   }
 
   const statusHost = Column({ width: '100%', gap: 8 });
@@ -76,6 +89,7 @@ export const HomeScreen = () => {
   const paintClipboard = () => {
     const link = clipboardInbox.get();
     const show = Boolean(link) && link !== String(urlText || '').trim();
+    clipboardVisible = show;
     clipboardHost.update({
       visible: show,
       children: show
@@ -118,6 +132,7 @@ export const HomeScreen = () => {
           ]
         : [],
     });
+    paintHomeLayout();
   };
   const unsubscribeClipboard = clipboardInbox.subscribe(() => {
     if (clipboardHost.isConnected) paintClipboard();
@@ -129,16 +144,92 @@ export const HomeScreen = () => {
   const tabsRowHost = Row({ width: 'max-content', gap: 24, paddingLeft: 16, paddingRight: 16, paddingTop: 16 });
   const tabsHost = Container({ width: '100%', overflowX: 'auto', children: [tabsRowHost] });
   const heroHost = Column({ width: '100%', maxWidth: 480, alignSelf: 'center', gap: 16, paddingLeft: 16, paddingRight: 16, alignItems: 'center' });
-  const heroArea = Container({ width: '100%', flexGrow: 1, justifyContent: 'center', alignItems: 'center', children: [heroHost] });
+  // flexShrink 0: when the keyboard or a short screen squeezes the body, the
+  // results scroller gives way, never the brand and the field.
+  const heroArea = Container({ width: '100%', alignItems: 'center', overflow: 'visible', flexShrink: 0, children: [heroHost] });
+  const historyListHost = Column({ width: '100%', gap: 8 });
+  const clearHistoryButton = Button({
+    text: 'Borrar historial',
+    variant: 'text',
+    color: colors.textSecondary,
+    height: 40,
+    onPress: () => {
+      const cleared = clearSearchHistory({
+        query: urlText,
+        history: homeState.searchHistory,
+      });
+      homeState.searchHistory = cleared.history;
+      paintSearchHistory();
+    },
+  });
+  const historyModal = Modal({
+    title: 'Historial de búsqueda',
+    ariaLabel: 'Historial de búsqueda',
+    content: historyListHost,
+    actions: [clearHistoryButton],
+    width: '90vw',
+    minWidth: 0,
+    maxWidth: 480,
+    maxHeight: '80vh',
+    padding: 16,
+    borderRadius: 16,
+    elevation: 3,
+    closeOnOverlayClick: true,
+    closeOnEsc: true,
+    showCloseButton: true,
+  });
+  const historyFab = FloatingActionButton({
+    id: 'home-search-history',
+    icon: 'search',
+    mini: true,
+    backgroundColor: colors.primary,
+    foregroundColor: colors.onPrimary,
+    position: 'absolute',
+    bottom: 24,
+    right: 16,
+    zIndex: 2,
+    visible: false,
+    'aria-label': 'Búsquedas recientes',
+    onPress: () => historyModal.open(),
+  });
 
-  // The hero lives in the middle of an empty screen and moves up the moment
-  // something appears under it (results, trending, a genre list).
-  const paintHeroArea = () => {
-    let hasBelow = Boolean(playlist) || busy || Boolean(errorText);
-    if (mode === 'buscar') hasBelow = hasBelow || searchItems.length > 0;
-    else if (mode === 'youtube') hasBelow = hasBelow || searchItems.length > 0 || trendingItems.length > 0;
-    else if (mode === 'musica') hasBelow = hasBelow || musicaItems.length > 0;
-    heroArea.update({ flexGrow: hasBelow ? 0 : 1 });
+  const paintSearchHistory = () => {
+    const history = homeState.searchHistory;
+    const visible = history.length > 0;
+    const showHistory = visible && (mode === 'buscar' || mode === 'youtube');
+    historyFab.update({ visible: showHistory });
+    clearHistoryButton.update({ visible });
+    historyListHost.update({
+      children: visible
+        ? history.map((query) =>
+            Container({
+              width: '100%',
+              height: 48,
+              paddingLeft: 8,
+              paddingRight: 8,
+              borderRadius: 8,
+              bgColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              cursor: 'pointer',
+              'aria-label': `Buscar de nuevo: ${query}`,
+              onPress: () => rerunHistorySearch(query, true),
+              children: [
+                Row({
+                  width: '100%',
+                  gap: 8,
+                  alignItems: 'center',
+                  children: [
+                    Icon({ name: 'history', size: 18, color: colors.textSecondary }),
+                    Text({ text: query, size: 14, color: colors.text, flex: 1, lineClamp: 1 }),
+                    Icon({ name: 'search', size: 18, color: colors.textSecondary }),
+                  ],
+                }),
+              ],
+            }),
+          )
+        : [Text({ text: 'No hay búsquedas recientes.', size: 14, color: colors.textSecondary })],
+    });
   };
 
   const musicaResultsHost = Column({ width: '100%', gap: 4 });
@@ -189,12 +280,66 @@ export const HomeScreen = () => {
     } else {
       statusHost.update({ children: [] });
     }
-    paintHeroArea();
+    paintHomeLayout();
   };
 
   const openVideo = (item) => {
     setPreview(item);
     goTo(`/video/${item.id || 'video'}`);
+  };
+
+  // The drawer's download icon opens the format sheet above the drawer
+  // (zIndex) without closing it; a batch opens the sheet once for the first
+  // entry and repeats the chosen format on the rest.
+  const openEntrySheet = async(entry) => {
+    try {
+      const info = await downloader.analyze(entry.url || entry.id);
+      openFormatSheet(info, { zIndex: 10002, overlayZIndex: 10001 });
+    } catch (error) {
+      errorText = String(error?.message || error);
+      homeState.errorText = errorText;
+      paintStatus();
+    }
+  };
+
+  const downloadEntry = (entry) => {
+    void openEntrySheet(entry);
+  };
+
+  const downloadEntryWith = async(entry, chosen) => {
+    try {
+      const info = await downloader.analyze(entry.url || entry.id);
+      const options = [...videoChoicesOf(info), ...audioChoicesOf(info)];
+      const height = Number(String(chosen.label || '').match(/(\d{3,4})p/)?.[1] || 0);
+      const match =
+        chosen.kind === 'audio'
+          ? options.find((option) => option.kind === 'audio')
+          : height
+            ? options.find((option) => option.kind !== 'audio' && String(option.label).includes(`${height}p`))
+            : null;
+      downloader.startDownload(info, match || pickDefaultChoice(info, chosen.kind));
+    } catch {
+      // One failing entry must not stop the rest of the batch.
+    }
+  };
+
+  const downloadEntries = async(entries) => {
+    if (!entries.length) return;
+    try {
+      const info = await downloader.analyze(entries[0].url || entries[0].id);
+      openFormatSheet(info, {
+        zIndex: 10002,
+        overlayZIndex: 10001,
+        onChoose: (chosen) => {
+          downloader.startDownload(info, chosen);
+          entries.slice(1).forEach((entry) => void downloadEntryWith(entry, chosen));
+        },
+      });
+    } catch (error) {
+      errorText = String(error?.message || error);
+      homeState.errorText = errorText;
+      paintStatus();
+    }
   };
 
   // A card opens the video page; its download button asks for formats.
@@ -204,10 +349,26 @@ export const HomeScreen = () => {
       onDownload: (picked) => analyze(picked.url || picked.id),
     });
 
+  // A channel or a playlist from the "Canales"/"Listas" tabs: the playlist
+  // opens in-app (so it can be downloaded whole), a channel goes to the
+  // browser because there is no channel screen yet.
   const paintSearch = () => {
     homeState.searchItems = searchItems;
     paintMode();
-    searchHost.update({ children: searchItems.map((item) => resultRow(item)) });
+    searchHost.update({
+      children: searchItems.length
+        ? searchItems.map((item) =>
+            item.type === 'playlist'
+              ? playlistCard(item, { onOpenVideo: openVideo, onDownload: downloadEntry, onBatch: downloadEntries })
+              : item.type === 'channel'
+                ? channelCard(item, { onOpenVideo: openVideo, onDownload: downloadEntry, onBatch: downloadEntries })
+                : resultRow(item),
+          )
+        : hasSearched && !errorText
+          ? [Text({ text: 'No se encontraron resultados.', size: 14, color: colors.textSecondary, paddingLeft: 16 })]
+          : [],
+    });
+    paintHomeLayout();
   };
 
   const paintTrending = (items) => {
@@ -216,7 +377,7 @@ export const HomeScreen = () => {
     trendingHost.update({
       children: items.length ? [sectionTitle('Tendencias ahora'), ...items.map((item) => resultRow(item))] : [],
     });
-    paintHeroArea();
+    paintHomeLayout();
   };
 
   const playlistActionHost = Column({ width: '100%', paddingLeft: 16, paddingRight: 16, paddingTop: 8, gap: 8 });
@@ -339,6 +500,22 @@ export const HomeScreen = () => {
           paddingLeft: 16,
           paddingRight: 16,
         }),
+        Row({
+          width: '100%',
+          paddingLeft: 16,
+          paddingRight: 16,
+          children: [
+            Button({
+              text: 'Ver vídeos',
+              icon: 'list',
+              variant: 'outlined',
+              color: colors.primary,
+              borderColor: colors.border,
+              height: 40,
+              onPress: () => openEntriesDrawer(list.title || 'Lista', list.entries, { onOpenVideo: openVideo, onDownload: downloadEntry, onBatch: downloadEntries }),
+            }),
+          ],
+        }),
         playlistActionHost,
         ...list.entries.map((entry) =>
           resultRow({
@@ -349,7 +526,7 @@ export const HomeScreen = () => {
       ],
     });
     paintPlaylistAction();
-    paintHeroArea();
+    paintHomeLayout();
   };
 
   // A link is analysed into one of two things: a single video (its formats
@@ -376,8 +553,11 @@ export const HomeScreen = () => {
     paintStatus();
     if (!result) return;
     if (result.playlist) {
-      playlists.remember(result.playlist);
-      paintPlaylist(result.playlist);
+      const list = {
+        ...result.playlist,
+        sourceUrl: result.playlist.sourceUrl || String(input || '').trim(),
+      };
+      paintPlaylist(playlists.remember(list) || list);
       return;
     }
     openFormatSheet(result);
@@ -397,13 +577,31 @@ export const HomeScreen = () => {
     busy = true;
     errorText = '';
     noticeText = '';
+    playlist = null;
+    homeState.playlist = null;
+    playlistHost.update({ visible: false, children: [] });
     paintStatus();
     let queued = 0;
     let skipped = 0;
+    let playlistsFound = 0;
+    let firstPlaylist = null;
     for (const link of links) {
       try {
         const result = await downloader.analyze(link);
-        const choice = result?.playlist ? null : defaultChoiceOf(result);
+        if (result?.playlist) {
+          const saved = playlists.remember({
+            ...result.playlist,
+            sourceUrl: result.playlist.sourceUrl || link,
+          });
+          if (!saved) {
+            skipped += 1;
+            continue;
+          }
+          playlistsFound += 1;
+          if (!firstPlaylist) firstPlaylist = saved;
+          continue;
+        }
+        const choice = defaultChoiceOf(result);
         if (!choice) {
           skipped += 1;
           continue;
@@ -415,30 +613,73 @@ export const HomeScreen = () => {
       }
     }
     busy = false;
-    noticeText = skipped
-      ? queued + ' en cola · ' + skipped + ' no se pudieron analizar.'
-      : queued + ' descargas en cola.';
+    if (firstPlaylist) paintPlaylist(firstPlaylist);
+    const notices = [];
+    if (queued) notices.push(`${queued} en cola`);
+    if (playlistsFound === 1) notices.push('1 lista reconocida: usa «Descargar todo» abajo.');
+    else if (playlistsFound > 1) notices.push(`${playlistsFound} listas reconocidas; puedes abrirlas en Listas.`);
+    if (skipped) notices.push(`${skipped} no se pudieron analizar.`);
+    noticeText = notices.join(' · ') || 'No se encontró contenido descargable.';
     paintStatus();
   };
 
   const runSearch = async(query) => {
     if (busy || !String(query || '').trim()) return;
+    const text = String(query).trim();
+    // A site tab (Google, TikTok, Facebook, Instagram) searches on that site:
+    // in the in-app browser on the APK, a new tab on the web.
+    const site = SITE_SEARCH[source];
+    if (site) {
+      openExternal(site(text));
+      return;
+    }
+    const submitted = recordSearch({
+      query: urlText,
+      history: homeState.searchHistory,
+    }, query);
+    urlText = submitted.query;
+    homeState.urlText = submitted.query;
+    homeState.searchHistory = submitted.history;
+    hasSearched = true;
+    homeState.hasSearched = true;
+    urlField.setValue?. (submitted.query);
+    paintSearchHistory();
+    paintSourceTabs();
     busy = true;
     errorText = '';
     noticeText = '';
     homeState.errorText = '';
     paintStatus();
     try {
-      searchItems = await downloader.searchVideos(query);
+      searchItems =
+        source === 'todo'
+          ? await downloader.searchVideos(submitted.query)
+          : await downloader.searchSource(submitted.query, source === 'channels' ? 'channels' : 'playlists');
     } catch (error) {
       searchItems = [];
       errorText = String(error?.message || error);
+    }
+    if (!newPipe() && source !== 'todo' && !searchItems.length && !errorText) {
+      errorText = 'Canales y Listas se buscan en la APK; en la web usa «Todo» o abre el sitio.';
     }
     homeState.searchItems = searchItems;
     homeState.errorText = errorText;
     busy = false;
     paintStatus();
     paintSearch();
+  };
+
+  const rerunHistorySearch = (query, closeModal = false) => {
+    if (busy) return;
+    const restored = selectSearch({
+      query: urlText,
+      history: homeState.searchHistory,
+    }, query);
+    urlText = restored.query;
+    homeState.urlText = restored.query;
+    urlField.setValue?. (restored.query);
+    if (closeModal) historyModal.close();
+    void runSearch(restored.query);
   };
 
   const urlField = Input({
@@ -460,6 +701,7 @@ export const HomeScreen = () => {
     onChange: (value) => {
       urlText = value;
       homeState.urlText = value;
+      paintSourceTabs();
       if (clipboardHost.isConnected) paintClipboard();
     },
   });
@@ -479,23 +721,46 @@ export const HomeScreen = () => {
   // Browse video sites inside the app (APK): the browser hands back the page
   // URL and the media file it actually loaded, analyzed like a pasted link
   // (the media URL wins: an embedded player is often not extractable).
-  const browseWeb = async() => {
-    if (busy) return;
-    try {
-      const picked = await downloader.openBrowser(urlText || 'https://www.youtube.com');
-      const url = picked?.media || picked?.url;
-      if (!url) return;
-      urlText = url;
-      homeState.urlText = url;
-      urlField.setValue?. (url);
-      void analyze(url);
-    } catch (error) {
-      // Closing the browser is not a failure.
-      if (/cancel/i.test(String(error?.message || ''))) return;
-      errorText = String(error?.message || error);
-      homeState.errorText = errorText;
-      paintStatus();
+
+  // Below the field: where the search goes. "Todo" is the usual video search;
+  // "Canales"/"Listas" ask NewPipe for those kinds; the site tabs search on
+  // that site (in-app browser on the APK, a new tab on the web).
+  const SOURCE_TABS = [
+    { id: 'todo', label: 'Todo' },
+    { id: 'playlists', label: 'Listas' },
+    { id: 'channels', label: 'Canales' },
+    { id: 'google', label: 'Google' },
+  ];
+  const SITE_SEARCH = {
+    google: (query) => `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+  };
+  let source = 'todo';
+
+  const openExternal = (url) => {
+    if (!url) return;
+    if (newPipe()?.openBrowser) {
+      downloader.openBrowser(url).catch (() => {});
+      return;
     }
+    window.open(url, '_blank', 'noopener');
+  };
+
+  const sourceRowHost = Row({ width: 'max-content', gap: 8 });
+  const sourceTabsHost = Container({ width: '100%', overflowX: 'auto', visible: false, children: [sourceRowHost] });
+  paintSourceTabs = () => {
+    sourceRowHost.update({
+      children: SOURCE_TABS.map((item) =>
+        pill(item.label, source === item.id, () => {
+          source = item.id;
+          paintSourceTabs();
+          const query = String(urlText || '').trim();
+          if (query && !busy) void runSearch(query);
+        }),
+      ),
+    });
+    sourceTabsHost.update({
+      visible: mode === 'buscar' && (String(urlText || '').trim().length > 0 || searchItems.length > 0),
+    });
   };
 
   // The hero: the brand, one line of what the app does, and the pill — the
@@ -511,18 +776,7 @@ export const HomeScreen = () => {
         lineHeight: 1.5,
       }),
       urlField,
-      // The APK can browse video sites in-app and bring the page URL back;
-      // on the web there is no WebView to capture it, so the chip is not shown
-      // (pasting the link in the field above does the same job there).
-      newPipe()?.openBrowser
-        ? Chip({
-            label: 'Navegar por webs de vídeo',
-            icon: 'travel_explore',
-            variant: 'outlined',
-            color: colors.primary,
-            onPress: () => void browseWeb(),
-          })
-        : null,
+      sourceTabsHost,
     ].filter(Boolean),
   });
 
@@ -537,7 +791,6 @@ export const HomeScreen = () => {
       musicaItems = items;
       homeState.musicaItems = items;
       musicaResultsHost.update({ children: items.map((item) => resultRow(item)) });
-      paintHeroArea();
     } catch (error) {
       errorText = String(error?.message || error);
       homeState.errorText = errorText;
@@ -546,59 +799,79 @@ export const HomeScreen = () => {
     paintStatus();
   };
 
+  // One compact card for the sideways lists: art, title, artist.
+  const musicCard = (item) =>
+    Container({
+      width: 148,
+      flexShrink: 0,
+      cursor: 'pointer',
+      'aria-label': item.title || 'Vídeo',
+      onPress: () => openVideo(item),
+      children: [
+        Column({
+          width: '100%',
+          gap: 4,
+          children: [
+            Container({
+              width: '100%',
+              height: 84,
+              borderRadius: 12,
+              overflow: 'hidden',
+              bgColor: colors.surface,
+              children: item.thumbnail
+                ? [Image({ src: item.thumbnail, alt: '', width: '100%', height: '100%', fit: 'cover' })]
+                : [Icon({ name: 'music_note', size: 24, color: colors.textSecondary })],
+            }),
+            Text({ text: item.title || 'Vídeo', size: 12, weight: '600', color: colors.text, lineClamp: 2 }),
+            Text({ text: item.artist || '', size: 12, color: colors.textSecondary, lineClamp: 1 }),
+          ],
+        }),
+      ],
+    });
+
+  // The world charts as sideways rows; each one loads the first time Música
+  // opens, so Home stays quiet until the reader asks for music.
+  const musicTopLists = [
+    { title: 'Top mundial', query: 'top 50 mundial canciones' },
+    { title: 'Latino', query: 'éxitos latinos' },
+    { title: 'Pop', query: 'éxitos pop' },
+    { title: 'Rock', query: 'rock clásico' },
+    { title: 'Reggaetón', query: 'reggaetón éxitos' },
+  ].map((list) => {
+    const rowHost = Row({ width: 'max-content', gap: 12, paddingLeft: 16, paddingRight: 16 });
+    const scroller = Container({ width: '100%', overflowX: 'auto', children: [rowHost] });
+    const wrap = Column({ width: '100%', gap: 8, visible: false, children: [sectionTitle(list.title), scroller] });
+    return { ...list, rowHost, wrap, loaded: false };
+  });
+
+  loadMusicLists = () => {
+    musicTopLists.forEach((list) => {
+      if (list.loaded) return;
+      list.loaded = true;
+      downloader
+        .searchVideos(list.query)
+        .then((items) => {
+          if (!items.length) return;
+          list.rowHost.update({ children: items.slice(0, 12).map(musicCard) });
+          list.wrap.update({ visible: true });
+        })
+        .catch (() => {
+          list.loaded = false;
+        });
+    });
+  };
+
+  const genresRowHost = Row({ width: 'max-content', gap: 8, paddingLeft: 16, paddingRight: 16 });
+  genresRowHost.update({
+    children: genreOptions.map((genre) => pill(genre, false, () => runMusica(genre), 'music_note')),
+  });
+
   musicaHost.update({
     children: [
       sectionTitle('Música por género'),
-      Row({
-        width: '100%',
-        // No extra gap: the Chip wrapper already carries the 40-unit tap
-        // target, so any gap here only stretches the section taller.
-        gap: 0,
-        paddingLeft: 16,
-        paddingRight: 16,
-        wrap: 'wrap',
-        children: [
-          'Salsa',
-          'Reguetón',
-          'Pop',
-          'Rock',
-          'Electrónica',
-          'Baladas',
-          'Rap',
-          'Vallenato',
-          'Bachata',
-          'Merengue',
-          'Cumbia',
-          'Bolero',
-          'Flamenco',
-          'Trap',
-          'Hip-Hop',
-          'R&B',
-          'Reggae',
-          'Jazz',
-          'Blues',
-          'Metal',
-          'Punk',
-          'Indie',
-          'Country',
-          'Clásica',
-          'Cristiana',
-          'Infantil',
-          'K-Pop',
-          'Latin',
-        ].map((genre) =>
-          pill(genre, false, () => runMusica(genre), 'music_note'),
-        ),
-      }),
+      Container({ width: '100%', overflowX: 'auto', children: [genresRowHost] }),
+      ...musicTopLists.map((list) => list.wrap),
       musicaResultsHost,
-
-  const genreDropdown = Dropdown({
-    label: 'Género',
-    options: genreOptions,
-    onPress: (value) => {
-      runMusica(typeof value === "string" ? value : (value?.label ?? value?.value ?? ''));
-    },
-  })
     ],
   });
 
@@ -634,6 +907,65 @@ export const HomeScreen = () => {
     ],
   });
 
+  const scrollContent = Column({
+    width: '100%',
+    flex: 1,
+    minHeight: 0,
+    overflow: 'auto',
+    paddingBottom: 24,
+    gap: 16,
+    children: [
+      clipboardHost,
+      statusHost,
+      playlistHost,
+      searchHost,
+      trendingHost,
+      musicaHost,
+      masHost,
+    ],
+  });
+  const bodyArea = Column({
+    width: '100%',
+    flex: 1,
+    minHeight: 0,
+    overflow: 'hidden',
+    justifyContent: 'center',
+    gap: 16,
+    children: [heroArea, scrollContent],
+  });
+  const root = Stack({
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    height: '100%',
+    minHeight: 0,
+    children: [
+      Column({
+        width: '100%',
+        height: '100%',
+        minHeight: 0,
+        overflow: 'hidden',
+        children: [tabsHost, bodyArea],
+      }),
+      historyFab,
+    ],
+  });
+  paintHomeLayout = () => {
+    const hasContent =
+      clipboardVisible ||
+      mode === 'mas' ||
+      Boolean(playlist) ||
+      busy ||
+      Boolean(errorText) ||
+      Boolean(noticeText) ||
+      hasSearched ||
+      searchItems.length > 0 ||
+      (mode === 'youtube' && trendingItems.length > 0) ||
+      mode === 'musica';
+    bodyArea.update({ justifyContent: hasContent ? 'flex-start' : 'center' });
+    scrollContent.update({ visible: hasContent });
+  };
+
   // Restore the previous visit (coming back from a video or another tab):
   // the same input text, results, playlist and active tab. A list opened
   // from the "Listas" screen wins over whatever playlist was here before.
@@ -646,27 +978,9 @@ export const HomeScreen = () => {
   if (trendingItems.length) paintTrending(trendingItems);
   if (musicaItems.length) musicaResultsHost.update({ children: musicaItems.map((item) => resultRow(item)) });
   paintMode();
-  if (searchItems.length) paintSearch();
+  if (hasSearched || searchItems.length) paintSearch();
   if (errorText) paintStatus();
-
-  const root = Column({
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    paddingBottom: 24,
-    gap: 16,
-    children: [
-      tabsHost,
-      heroArea,
-      clipboardHost,
-      statusHost,
-      playlistHost,
-      searchHost,
-      trendingHost,
-      musicaHost,
-      masHost,
-    ],
-  });
+  else paintHomeLayout();
 
   // Shared into the app ("Share → Video Touch") or already waiting when the
   // APK was opened from another app: analyse it straight away.
@@ -679,7 +993,7 @@ export const HomeScreen = () => {
         urlText = text;
         homeState.urlText = text;
         urlField.setValue?. (text);
-        void analyze(text);
+        submitHero();
       }
     };
     const pendingShared = plugin.getSharedText?. ();
@@ -715,10 +1029,12 @@ export const HomeScreen = () => {
     homeState.playlist = playlist;
     homeState.errorText = errorText;
     homeState.searchItems = searchItems;
+    homeState.hasSearched = hasSearched;
     homeState.trendingItems = trendingItems;
     homeState.musicaItems = musicaItems;
     homeState.mode = mode;
     unsubscribePlaylist?. ();
+    historyModal.destroy();
   };
 
   return root;

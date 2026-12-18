@@ -16,6 +16,7 @@
     "ui": "node scripts/check-ui.mjs",
     "fix": "flet-box audit-fix",
     "metrics": "flet-box metrics",
+    "test": "node --test scripts/tests/*.test.js scripts/library-delete-confirmation.test.js scripts/downloader-publish.test.js scripts/player-publish-state.test.js",
     "api": "flet-box unpack --all --md",
     "build": "flet-box createBundle www",
     "start": "npm run dev",
@@ -42,7 +43,8 @@
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
     "esbuild": "^0.28.2",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=20.9.0"

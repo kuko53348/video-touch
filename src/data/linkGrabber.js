@@ -7,38 +7,9 @@
 // already offered, it stops for good the first time the browser denies the
 // read (no prompt loop), and it never replaces what the person is typing.
 import { clipboardWatchOn } from './downloadPrefs.js';
+import { extractLinks } from './extractLinks.js';
 
-/** A YouTube id on its own: the short form people paste instead of a link. */
-const BARE_ID = /^[A-Za-z0-9_-]{11}$/;
-
-/** Trailing punctuation that belongs to the sentence, not to the link. */
-const trimTrailing = (value) => String(value || '').replace(/[)\].,;:!?»”"'<>]+$/g, '');
-
-/**
- * Every link in a text, in order and without duplicates. Handles a share
- * message ("Mira esto https://youtu.be/…"), several links on separate lines,
- * and a bare 11-character id on its own line.
- */
-export const extractLinks = (text) => {
-  const raw = String(text || '');
-  const found = [];
-  const seen = new Set();
-  const add = (value) => {
-    const link = trimTrailing(value);
-    if (!link || seen.has(link)) return;
-    seen.add(link);
-    found.push(link);
-  };
-  for (const match of raw.matchAll(/https?:\/\/[^\s<>"'`]+/gi)) add(match[0]);
-  if (!found.length) {
-    for (const line of raw.split(/\r?\n/)) {
-      const candidate = line.trim();
-      if (BARE_ID.test(candidate)) add(candidate);
-    }
-  }
-  if (!found.length && BARE_ID.test(raw.trim())) add(raw.trim());
-  return found;
-};
+export { extractLinks };
 
 /** The clipboard's text, or an error the caller can show as a hint. */
 export const readClipboard = async() => {
