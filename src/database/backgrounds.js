@@ -24,7 +24,7 @@ const GRADIENTS = {
 // same on the light page and on the dark one, so it needs no theme switch -
 // it is texture, not a color the reader should notice.
 
-const DOODLE_COLOR = 'rgba(148, 163, 184, 0.16)';
+const DOODLE_COLOR = 'rgba(148, 163, 184, 0.10)';
 
 // Each icon is drawn around its own center (0,0), roughly 14x14.
 const DOODLE_ICONS = {
@@ -47,40 +47,42 @@ const DOODLE_ICONS = {
     dots: '<circle cx="-4" cy="0" r="1"/><circle cx="0" cy="0" r="1"/><circle cx="4" cy="0" r="1"/>'
 };
 
-// [icon, x, y, rotation, scale] across a 340x340 tile.
-const DOODLE_LAYOUT = [
-    ['play', 30, 40, -18, 1],
-    ['music', 95, 28, 12, 1.1],
-    ['headphones', 160, 52, -8, 1],
-    ['download', 225, 30, 20, 1],
-    ['video', 292, 60, -14, 0.95],
-    ['disc', 55, 105, 0, 1.1],
-    ['eq', 130, 110, 8, 1],
-    ['heart', 200, 96, -22, 0.95],
-    ['star', 265, 128, 15, 1],
-    ['mic', 25, 170, -10, 1],
-    ['queue', 100, 165, 18, 1.05],
-    ['plus', 170, 180, 0, 0.9],
-    ['bell', 235, 170, -12, 1],
-    ['camera', 302, 205, 9, 0.95],
-    ['bolt', 60, 235, 14, 1],
-    ['music', 140, 245, -20, 0.95],
-    ['play', 215, 250, 25, 1.05],
-    ['disc', 285, 278, 0, 0.9],
-    ['download', 30, 300, -6, 0.95],
-    ['headphones', 170, 305, 10, 1],
-    ['heart', 250, 320, -16, 0.9]
-];
+const DOODLE_TILE = 640;
+const DOODLE_CELLS = 5;
+
+// A deterministic scatter (a fixed seed, so the wallpaper is the same on
+// every launch): one icon per cell of a grid, jittered, tilted and scaled up.
+// Big and faint on purpose - it is texture behind the content, not a set of
+// controls the reader could try to press.
+let doodleSeed = 7;
+const doodleRandom = () => {
+    doodleSeed = (doodleSeed * 16807) % 2147483647;
+    return doodleSeed / 2147483647;
+};
+const DOODLE_NAMES = Object.keys(DOODLE_ICONS);
+const DOODLE_LAYOUT = [];
+for (let row = 0; row < DOODLE_CELLS; row++) {
+    for (let column = 0; column < DOODLE_CELLS; column++) {
+        const cell = DOODLE_TILE / DOODLE_CELLS;
+        DOODLE_LAYOUT.push([
+            DOODLE_NAMES[Math.floor(doodleRandom() * DOODLE_NAMES.length)],
+            Math.round(column * cell + cell / 2 + (doodleRandom() - 0.5) * cell * 0.55),
+            Math.round(row * cell + cell / 2 + (doodleRandom() - 0.5) * cell * 0.55),
+            Math.round((doodleRandom() - 0.5) * 60),
+            + (2.4 + doodleRandom() * 1.2).toFixed(2)
+        ]);
+    }
+}
 
 const doodleSvg = () =>
-    `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="340" viewBox="0 0 340 340">${DOODLE_LAYOUT.map(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${DOODLE_TILE}" height="${DOODLE_TILE}" viewBox="0 0 ${DOODLE_TILE} ${DOODLE_TILE}">${DOODLE_LAYOUT.map(
         ([name, x, y, rotate, scale]) =>
             `<g transform="translate(${x} ${y}) rotate(${rotate}) scale(${scale})" fill="none" stroke="${DOODLE_COLOR}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${DOODLE_ICONS[name]}</g>`
     ).join('')}</svg>`;
 
 /** The doodle as a CSS `background-image` value, tiled by `backgroundPatternSize`. */
 export const backgroundPattern = () => `url("data:image/svg+xml,${encodeURIComponent(doodleSvg())}")`;
-export const backgroundPatternSize = () => '340px 340px';
+export const backgroundPatternSize = () => `${DOODLE_TILE}px ${DOODLE_TILE}px`;
 
 const stored = Storage.getData('background') || 'default';
 const [background, setBackgroundState] = useState('template-background', stored);
