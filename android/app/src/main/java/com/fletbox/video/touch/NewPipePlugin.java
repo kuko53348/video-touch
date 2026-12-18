@@ -35,6 +35,7 @@ import org.schabi.newpipe.extractor.channel.tabs.ChannelTabExtractor;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
 
+import com.yausername.ffmpeg.FFmpeg;
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
 import com.yausername.youtubedl_android.YoutubeDLResponse;
@@ -82,7 +83,7 @@ import java.util.regex.Pattern;
 
 /**
  * YouTube for the web layer, extracted in Kotlin/Java by NewPipe Extractor:
- * no Python, no FFmpeg, no native binaries. The JS half is in
+ * plus yt-dlp (Python) and FFmpeg for the sites it covers. The JS half is in
  * src/data/youtube.js (search and stream).
  */
 @CapacitorPlugin(name = "NewPipe")
@@ -104,11 +105,21 @@ public class NewPipePlugin extends Plugin {
 
     private volatile boolean ytInitialized = false;
 
-    /** One-time yt-dlp bootstrap: extracts the bundled Python on first use. */
+    private volatile boolean ytFfmpegInitialized = false;
+
+    /** One-time yt-dlp bootstrap: Python first, then FFmpeg if it is there. */
     private void ensureYtInit() throws Exception {
         if (!ytInitialized) {
             YoutubeDL.getInstance().init(getContext());
             ytInitialized = true;
+        }
+        if (!ytFfmpegInitialized) {
+            try {
+                FFmpeg.getInstance().init(getContext());
+                ytFfmpegInitialized = true;
+            } catch (Exception ignored) {
+                // Downloads still work without it; only merging/conversion need it.
+            }
         }
     }
 
@@ -230,6 +241,13 @@ public class NewPipePlugin extends Plugin {
                 else call.reject(message);
             }
         });
+    }
+
+    /** YouTube's itag (yt-dlp's format id) read off the stream URL when the extractor did not carry one. */
+    private static String itagOf(String url) {
+        if (url == null) return "";
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("[?&]itag=(\\d+)").matcher(url);
+        return matcher.find() ? matcher.group(1) : "";
     }
 
     private static String idOf(String url) {
@@ -410,56 +428,80 @@ public class NewPipePlugin extends Plugin {
      * corrupt download behind.
      */
     private void downloadTo(String url, File out, String id) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setConnectTimeout(15000);
-        connection.setReadTimeout(120000);
-        activeDownloads.put(id, connection);
-        progressById.put(id, 0);
+        // A phone network drops connections: a reset halfway through is
+        // retried from the bytes already on disk (HTTP Range) instead of
+        // failing the whole download. The last error is still reported when
+        // every attempt fails, and a cancelled transfer leaves no partial file.
+        final int attempts = 3;
+        Exception lastError = null;
         ensureDownloadService();
-        updateDownloadNotification();
-        try {
-            int code = connection.getResponseCode();
-            if (code != 200) throw new Exception("http " + code);
-            long total = connection.getContentLengthLong();
-            long received = 0;
-            int lastPercent = -1;
-            try (InputStream in = connection.getInputStream(); OutputStream os = new FileOutputStream(out)) {
-                byte[] buffer = new byte[8192];
-                int read;
-                while ((read = in.read(buffer)) > 0) {
-                    // Paused: hold the bytes here. The connection stays open, so
-                    // continuing resumes the same transfer instead of restarting.
-                    while (pausedDownloads.contains(id) && activeDownloads.containsKey(id)) {
-                        try {
-                            Thread.sleep(200);
-                        } catch (InterruptedException ignored) {
+        for (int attempt = 1; attempt <= attempts; attempt++) {
+            HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(120000);
+            long have = out.exists() ? out.length() : 0;
+            if (have > 0) connection.setRequestProperty("Range", "bytes=" + have + "-");
+            activeDownloads.put(id, connection);
+            progressById.put(id, 0);
+            updateDownloadNotification();
+            try {
+                int code = connection.getResponseCode();
+                if (code != 200 && code != 206) throw new Exception("http " + code);
+                if (code == 200) have = 0;
+                long total = connection.getContentLengthLong();
+                if (total > 0) total += have;
+                long received = have;
+                int lastPercent = -1;
+                try (InputStream in = connection.getInputStream();
+                     OutputStream os = new FileOutputStream(out, code == 206)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) {
+                        // Paused: hold the bytes here. The connection stays open, so
+                        // continuing resumes the same transfer instead of restarting.
+                        while (pausedDownloads.contains(id) && activeDownloads.containsKey(id)) {
+                            try {
+                                Thread.sleep(200);
+                            } catch (InterruptedException ignored) {
+                            }
                         }
-                    }
-                    os.write(buffer, 0, read);
-                    received += read;
-                    if (total > 0) {
-                        int percent = (int) Math.min(99, received * 100 / total);
-                        if (percent != lastPercent) {
-                            lastPercent = percent;
-                            progressById.put(id, percent);
-                            updateDownloadNotification();
-                            JSObject progress = new JSObject();
-                            progress.put("id", id);
-                            progress.put("progress", percent);
-                            notifyListeners("dlProgress", progress);
+                        os.write(buffer, 0, read);
+                        received += read;
+                        if (total > 0) {
+                            int percent = (int) Math.min(99, received * 100 / total);
+                            if (percent != lastPercent) {
+                                lastPercent = percent;
+                                progressById.put(id, percent);
+                                updateDownloadNotification();
+                                JSObject progress = new JSObject();
+                                progress.put("id", id);
+                                progress.put("progress", percent);
+                                notifyListeners("dlProgress", progress);
+                            }
                         }
                     }
                 }
+                if (total > 0 && received < total) {
+                    throw new java.io.IOException("conexión cortada en " + received + " de " + total);
+                }
+                return;
+            } catch (Exception error) {
+                lastError = error;
+                boolean cancelled = !activeDownloads.containsKey(id);
+                if (error instanceof java.io.IOException && attempt < attempts && !cancelled) {
+                    continue;
+                }
+                out.delete();
+                throw error;
+            } finally {
+                activeDownloads.remove(id, connection);
+                progressById.remove(id);
+                connection.disconnect();
+                updateDownloadNotification();
             }
-        } catch (Exception error) {
-            out.delete();
-            throw error;
-        } finally {
-            activeDownloads.remove(id, connection);
-            progressById.remove(id);
-            connection.disconnect();
-            updateDownloadNotification();
         }
+        out.delete();
+        throw lastError == null ? new Exception("descarga interrumpida") : lastError;
     }
 
     /**
@@ -479,15 +521,25 @@ public class NewPipePlugin extends Plugin {
             String watchUrl = input.startsWith("http") ? input : "https://www.youtube.com/watch?v=" + input;
             StreamInfo info = null;
             String lastError = "";
+            // Every service is tried, and the ones that simply do not know the
+            // URL answer "URL not accepted" — keeping only the last message
+            // reported a useless "URL not accepted" instead of YouTube's own
+            // extraction error. The real error wins over those.
+            String realError = "";
             for (StreamingService service : ServiceList.all()) {
                 try {
                     info = StreamInfo.getInfo(service, watchUrl);
                     break;
                 } catch (Exception error) {
-                    lastError = error.getMessage() == null ? "" : error.getMessage();
+                    String message = error.getMessage() == null ? "" : error.getMessage();
+                    lastError = message;
+                    if (realError.isEmpty() && !message.contains("URL not accepted")) realError = message;
                 }
             }
-            if (info == null) throw new Exception("no extractor for this link" + (lastError.isEmpty() ? "" : ": " + lastError));
+            if (info == null) {
+                String reason = realError.isEmpty() ? lastError : realError;
+                throw new Exception("no extractor for this link" + (reason.isEmpty() ? "" : ": " + reason));
+            }
             JSObject result = new JSObject();
             result.put("id", ytId.isEmpty() ? watchUrl : ytId);
             result.put("sourceUrl", watchUrl);
@@ -503,6 +555,12 @@ public class NewPipePlugin extends Plugin {
                 entry.put("mime", audio.getFormat() == null ? "" : audio.getFormat().getMimeType());
                 entry.put("bitrate", audio.getAverageBitrate());
                 entry.put("size", audio.getItagItem() == null ? -1 : audio.getItagItem().getContentLength());
+                // The YouTube itag is also yt-dlp's format id: the app pairs it
+                // with a video stream to download picture and sound together.
+                // Some streams arrive without a format id; the URL still
+                // carries the itag, and the pairing depends on it.
+                String audioItag = audio.getFormatId() > 0 ? String.valueOf(audio.getFormatId()) : itagOf(audio.getUrl());
+                if (!audioItag.isEmpty()) entry.put("ytFormatId", audioItag);
                 entry.put("url", audio.getUrl());
                 audios.put(entry);
             }
@@ -519,6 +577,8 @@ public class NewPipePlugin extends Plugin {
                 entry.put("mime", video.getFormat() == null ? "" : video.getFormat().getMimeType());
                 entry.put("bitrate", video.getBitrate());
                 entry.put("size", video.getItagItem() == null ? -1 : video.getItagItem().getContentLength());
+                String videoItag = video.getFormatId() > 0 ? String.valueOf(video.getFormatId()) : itagOf(video.getUrl());
+                if (!videoItag.isEmpty()) entry.put("ytFormatId", videoItag);
                 entry.put("url", video.getUrl());
                 videos.put(entry);
             }
@@ -535,10 +595,30 @@ public class NewPipePlugin extends Plugin {
                 entry.put("mime", video.getFormat() == null ? "" : video.getFormat().getMimeType());
                 entry.put("bitrate", video.getBitrate());
                 entry.put("size", video.getItagItem() == null ? -1 : video.getItagItem().getContentLength());
+                String onlyItag = video.getFormatId() > 0 ? String.valueOf(video.getFormatId()) : itagOf(video.getUrl());
+                if (!onlyItag.isEmpty()) entry.put("ytFormatId", onlyItag);
                 entry.put("url", video.getUrl());
                 videoOnly.put(entry);
             }
             result.put("videoOnlyStreams", videoOnly);
+            // The suggestions YouTube already returned with this same page:
+            // picking them costs nothing extra (the yt-dlp radio mix did).
+            JSArray related = new JSArray();
+            if (info.getRelatedItems() != null) for (InfoItem relatedItem : info.getRelatedItems()) {
+                if (!(relatedItem instanceof StreamInfoItem)) continue;
+                StreamInfoItem stream = (StreamInfoItem) relatedItem;
+                String relatedId = idOf(stream.getUrl());
+                if (relatedId.isEmpty()) continue;
+                JSObject entry = new JSObject();
+                entry.put("id", relatedId);
+                entry.put("title", stream.getName() == null ? "" : stream.getName());
+                entry.put("artist", stream.getUploaderName() == null ? "" : stream.getUploaderName());
+                entry.put("duration", stream.getDuration());
+                entry.put("thumbnail", bestThumbnail(stream.getThumbnails()));
+                entry.put("url", stream.getUrl() == null ? "" : stream.getUrl());
+                related.put(entry);
+            }
+            result.put("related", related);
             return result;
         });
     }
@@ -1010,7 +1090,19 @@ public class NewPipePlugin extends Plugin {
             String url = call.getString("url", "");
             if (url == null || url.isEmpty()) throw new Exception("missing url");
             ensureYtInit();
-            VideoInfo info = YoutubeDL.getInstance().getInfo(url);
+            // YouTube's web client needs a JS challenge solver the bundled
+            // yt-dlp often lacks (bot check, LOGIN_REQUIRED): the android
+            // client still hands out direct URLs, so a failed run retries
+            // with it instead of leaving the page with no player.
+            VideoInfo info;
+            YoutubeDLRequest infoRequest = new YoutubeDLRequest(url);
+            infoRequest.addOption("--no-warnings");
+            try {
+                info = YoutubeDL.getInstance().getInfo(infoRequest);
+            } catch (Exception first) {
+                infoRequest.addOption("--extractor-args", "youtube:player_client=android");
+                info = YoutubeDL.getInstance().getInfo(infoRequest);
+            }
             JSObject result = new JSObject();
             result.put("id", info.getId() == null ? "" : info.getId());
             result.put("sourceUrl", info.getWebpageUrl() == null ? url : info.getWebpageUrl());
@@ -1129,9 +1221,6 @@ public class NewPipePlugin extends Plugin {
         run(call, () -> {
             String url = call.getString("url", "");
             if (url == null || url.isEmpty()) throw new Exception("missing url");
-            if (!call.getString("audioFormat", "").isEmpty()) {
-                throw new Exception("La conversión de audio necesita FFmpeg, que no va en esta versión.");
-            }
             String id = call.getString("id", "yt");
             String kind = call.getString("kind", "misc");
             if (!"audio".equals(kind) && !"video".equals(kind)) kind = "misc";
@@ -1151,7 +1240,19 @@ public class NewPipePlugin extends Plugin {
             YoutubeDLRequest request = new YoutubeDLRequest(url);
             request.addOption("--no-playlist");
             String formatId = call.getString("formatId", "");
-            if (!formatId.isEmpty()) request.addOption("-f", formatId);
+            if (!formatId.isEmpty()) {
+                request.addOption("-f", formatId);
+                if (formatId.contains("+")) request.addOption("--merge-output-format", "mp4");
+            }
+            // MP3 for music: yt-dlp downloads the best audio and hands it to
+            // the bundled FFmpeg, so the file opens in any player.
+            String audioFormat = call.getString("audioFormat", "");
+            if (!audioFormat.isEmpty()) {
+                request.addOption("-x");
+                request.addOption("--audio-format", audioFormat);
+                String audioQuality = call.getString("audioQuality", "");
+                if (!audioQuality.isEmpty()) request.addOption("--audio-quality", audioQuality);
+            }
             request.addOption("-o", new File(dir, baseName + ".%(ext)s").getAbsolutePath());
             java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
             Thread watcher = new Thread(() -> {

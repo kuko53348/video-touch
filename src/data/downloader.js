@@ -8,7 +8,7 @@
 // parallel, each with percent, measured speed and ETA.
 
 import { getData, saveData } from 'flet-box';
-import { newPipe } from './native.js';
+import { newPipe, fileSrc } from './native.js';
 import { autoRetryNow, concurrencyNow, speedLimitBytes } from './downloadPrefs.js';
 
 const KEY = 'vt.downloads.v1';
@@ -385,10 +385,64 @@ export const looksLikePlaylist = (text) =>
   /[?&]list=|\/playlist|\/sets\/|\/album\/|\/channel\/|\/@|\/c\/|\/user\/|\/feed\//i.test(String(text || ''));
 
 /** Best single file that already carries picture and sound (for the player). */
+// A URL a media element can really stream: an HLS/DASH manifest is a
+// playlist, not a file, and handing one to <video> or to the native mux fails
+// after the reader waited for a download.
+const isDirect = (stream) => Boolean(stream?.url) && !/manifest|m3u8|hls_|dash_/i.test(String(stream.url));
+// What this WebView decodes best first: MP4/M4A/AAC over WebM/Opus/OGG.
+const mimeRank = (stream) => {
+  const mime = String(stream?.mime || '').toLowerCase();
+  return /mp4|m4a|aac/.test(mime) ? 2 : /webm|opus|ogg/.test(mime) ? 1 : 0;
+};
 const bestMuxed = (info) => {
   const videos = Array.isArray(info?.videoStreams) ? [...info.videoStreams] : [];
   videos.sort((a, b) => (Number(b.height) || 0) - (Number(a.height) || 0));
-  return videos.find((stream) => stream?.url) || null;
+  return videos.find(isDirect) || null;
+};
+const bestVideoOnly = (info) => {
+  const videos = (Array.isArray(info?.videoOnlyStreams) ? [...info.videoOnlyStreams] : [])
+    .filter((stream) => isDirect(stream) && Number(stream.height) > 0)
+    .sort((a, b) => mimeRank(b) - mimeRank(a) || (Number(b.height) || 0) - (Number(a.height) || 0));
+  // Instant playback, not a download: the old player never went above a
+  // muxed 720p either. A 1440p stream is heavy to fetch and many WebViews
+  // cannot decode it at all (measured: itag 400 -> Format error). Keep the
+  // best under 720, else the smallest one there is.
+  const light = videos.filter((stream) => Number(stream.height) <= 720);
+  return light[0] || videos[videos.length - 1] || null;
+};
+const bestAudioStream = (info) =>
+  (Array.isArray(info?.audioStreams) ? [...info.audioStreams] : [])
+    .filter(isDirect)
+    .sort((a, b) => mimeRank(b) - mimeRank(a) || (Number(b.bitrate) || 0) - (Number(a.bitrate) || 0))[0] || null;
+// One extraction per video at a time: when a video opens, the player and the
+// suggestion list ask NewPipe for the same info at once, and two parallel
+// extractions are slower than one. A rejected extraction is dropped so a
+// retry really retries.
+const infoFlights = new Map();
+const sharedInfo = (plugin, id) => {
+  const key = String(id);
+  const cached = infoFlights.get(key);
+  if (cached && Date.now() - cached.at < 90000) return cached.promise;
+  const entry = { at: Date.now(), promise: plugin.info({ id }) };
+  entry.promise.catch (() => {
+    if (infoFlights.get(key) === entry) infoFlights.delete (key);
+  });
+  infoFlights.set(key, entry);
+  return entry.promise;
+};
+const browserCanPlay = (mime) => {
+  const type = String(mime || '');
+  if (!type || typeof document === 'undefined') return true;
+  return Boolean(document.createElement(/^audio/i.test(type) ? 'audio' : 'video').canPlayType(type));
+};
+// One line of the real reason, from a wall of yt-dlp output.
+const shortError = (error, max = 160) => {
+  const lines = String(error?.message || error || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const message = ([...lines].reverse().find((line) => /^ERROR:/i.test(line)) || lines[lines.length - 1] || '').replace(/^ERROR:\s*/i, '');
+  return message.length > max ? `${message.slice(0, max)}…` : message;
 };
 
 const bestThumbOf = (thumbnails) => {
@@ -864,41 +918,65 @@ const runEntry = (entry) => {
   if (plugin) wireProgress(plugin);
   const choice = choiceOfEntry(entry);
   const isHd = choice.kind === 'hd';
+  const isMp3 = Boolean(choice.audioFormat);
   const baseName = baseNameOf(entry);
   const pageUrl = entry.sourceUrl || entry.streamUrl;
+  // A format is produced by exactly one path: MP3 by yt-dlp's converter, a
+  // pair with direct URLs by two downloads plus the native mux, a pair
+  // without usable URLs (an HLS manifest, a missing link) by yt-dlp with the
+  // format pair, and a single stream by its own URL when it is a file.
   const transfer = !plugin
     ? webDownload(entry, choice)
-    : isHd
-      ? plugin
-          .downloadUrl({
-            id: `${entry.id}:v`,
-            url: choice.videoStream.url,
-            fileName: `${baseName}.video.mp4`,
-            kind: 'video',
-          })
-          .then((video) =>
-            plugin
-              .downloadUrl({
-                id: `${entry.id}:a`,
-                url: choice.audioStream.url,
-                fileName: `${baseName}.audio.m4a`,
-                kind: 'audio',
-              })
-              .then((audio) => ({ videoPath: video?.path, audioPath: audio?.path })),
-          )
-          .then((parts) =>
-            plugin.mux({ id: `${entry.id}:m`, videoPath: parts.videoPath, audioPath: parts.audioPath, fileName: entry.fileName }),
-          )
-      : choice.ytFormatId
-        ? plugin.ytDownload({
-            id: entry.id,
-            url: pageUrl,
-            formatId: choice.ytFormatId,
-            fileName: baseName,
-            kind: choice.kind,
-            expectedSize: choice.size || -1,
-          })
-        : plugin.downloadUrl({ id: entry.id, url: choice.url, fileName: entry.fileName, kind: choice.kind });
+    : isMp3
+      ? plugin.ytDownload({
+          id: entry.id,
+          url: pageUrl,
+          fileName: baseName,
+          kind: 'audio',
+          audioFormat: choice.audioFormat,
+          audioQuality: choice.audioQuality || '',
+          expectedSize: choice.size || -1,
+        })
+      : isHd && isDirect(choice.videoStream) && isDirect(choice.audioStream)
+        ? plugin
+            .downloadUrl({
+              id: `${entry.id}:v`,
+              url: choice.videoStream.url,
+              fileName: `${baseName}.video.mp4`,
+              kind: 'video',
+            })
+            .then((video) =>
+              plugin
+                .downloadUrl({
+                  id: `${entry.id}:a`,
+                  url: choice.audioStream.url,
+                  fileName: `${baseName}.audio.m4a`,
+                  kind: 'audio',
+                })
+                .then((audio) => ({ videoPath: video?.path, audioPath: audio?.path })),
+            )
+            .then((parts) =>
+              plugin.mux({ id: `${entry.id}:m`, videoPath: parts.videoPath, audioPath: parts.audioPath, fileName: entry.fileName }),
+            )
+        : choice.ytPair
+          ? plugin.ytDownload({
+              id: entry.id,
+              url: pageUrl,
+              formatId: choice.ytPair,
+              fileName: baseName,
+              kind: 'video',
+              expectedSize: choice.size || -1,
+            })
+          : isDirect({ url: choice.url })
+            ? plugin.downloadUrl({ id: entry.id, url: choice.url, fileName: entry.fileName, kind: choice.kind })
+            : plugin.ytDownload({
+                id: entry.id,
+                url: pageUrl,
+                formatId: choice.ytFormatId || undefined,
+                fileName: baseName,
+                kind: choice.kind,
+                expectedSize: choice.size || -1,
+              });
   transfer
     .then((result) => {
       activeIds.delete (entry.id);
@@ -977,6 +1055,29 @@ const reorderQueue = (id, toIndex) => {
   list.splice(index, 0, moved);
   patchEntries(list.map((entry, i) => [entry.id, { priority: list.length - i }]));
   pump();
+};
+
+// The last resort for a player with nothing streamable: yt-dlp downloads
+// picture and sound and FFmpeg merges them into one MP4. Very long videos are
+// skipped (the wait would be worse than the error) and one prepared file is
+// cached per video so a retry does not download it again.
+const PLAYBACK_MAX_SECONDS = 1200;
+const PREPARE_SELECTOR = 'bv[height<=480][vcodec^=avc1]+ba[ext=m4a]/bv[height<=480]+ba/b[height<=480]/b';
+const preparedPlayback = new Map();
+const preparePlayableFile = async(plugin, pageUrl, id) => {
+  const key = `file:${id || pageUrl}`;
+  const cached = preparedPlayback.get(key);
+  if (cached) return cached;
+  const result = await plugin.ytDownload({
+    id: `${id || 'play'}:play`,
+    url: pageUrl,
+    formatId: PREPARE_SELECTOR,
+    fileName: `${id || 'play'}.play`,
+    kind: 'video',
+  });
+  const prepared = result?.path ? { src: fileSrc(result.path), kind: 'video' } : null;
+  if (prepared) preparedPlayback.set(key, prepared);
+  return prepared;
 };
 
 export const downloader = {
@@ -1160,50 +1261,83 @@ export const downloader = {
    * (`list=RD<id>`) is a plain playlist for yt-dlp, so the same code path that
    * lists a playlist lists the suggestions (minus the video being watched).
    */
-  async related(item, limit = 20) {
+  /**
+   * What to watch next, up to `limit` entries. The fast sources paint first
+   * and the slower ones top the list up: `onUpdate` receives every partial
+   * list, so the screen shows something after a second or two instead of
+   * waiting for the slowest source. NewPipe's own related list is the fast
+   * answer; the radio mix and a title search fill it to the requested count.
+   */
+  async related(item, limit = 20, onUpdate = null) {
     const text = String(item?.url || item?.sourceUrl || '').trim();
     const id = item?.id || parseYouTubeId(text);
     const pageUrl = /^https?:\/\//i.test(text) ? text : id ? WATCH_URL(id) : '';
     if (!pageUrl) return [];
-    const cap = Math.min(Math.max(Number(limit) || 20, 1), 50);
+    const cap = Math.min(Math.max(Number(limit) || 20, 1), 200);
+    const seen = new Set(id ? [String(id)] : []);
+    const collected = [];
+    /** Adds only new entries, publishes the partial list, returns its size. */
+    const keep = (entries) => {
+      for (const entry of Array.isArray(entries) ? entries : []) {
+        if (collected.length >= cap) break;
+        const key = String(entry?.id || entry?.url || '');
+        if (!key || seen.has(key) || !entry?.title) continue;
+        seen.add(key);
+        collected.push({ ...entry, url: entry.url || (entry.id ? WATCH_URL(entry.id) : '') });
+      }
+      onUpdate?. (collected.slice());
+      return collected.length;
+    };
     const plugin = newPipe();
     if (plugin) {
-      // Related streams come from yt-dlp's radio list; NewPipe's plugin does
-      // not expose them.
-      if (!plugin.ytPlaylist || !id) return [];
-      try {
-        const list = await plugin.ytPlaylist({ url: `https://www.youtube.com/watch?v=${id}&list=RD${id}` });
-        const entries = Array.isArray(list?.entries) ? list.entries : [];
-        return entries.filter((entry) => entry?.id && entry.title && entry.id !== id).slice(0, cap);
-      } catch {
-        return [];
+      if (id) {
+        try {
+          const info = await sharedInfo(plugin, id);
+          if (keep(info?.related) >= cap) return collected;
+        } catch {
+          // The mix below may still answer.
+        }
       }
+      if (plugin.ytPlaylist && id && collected.length < cap) {
+        try {
+          const list = await plugin.ytPlaylist({ url: `https://www.youtube.com/watch?v=${id}&list=RD${id}` });
+          if (keep(list?.entries) >= cap) return collected;
+        } catch {
+          // Keep what the first source gave.
+        }
+      }
+      // Still short: a title search fills the rest (skipped when the list is
+      // already long enough to read).
+      const title = String(item?.title || '').trim();
+      if (title && collected.length < cap && collected.length < 80) {
+        try {
+          const result = await plugin.search({ query: title, limit: cap - collected.length + 1 });
+          keep(result?.items);
+        } catch {
+          // Keep what we have.
+        }
+      }
+      return collected;
     }
-    if (!(await engineHealth())) return [];
+    if (!(await engineHealth())) return collected;
     try {
       const data = await engineJson(
         `/api/related?url=${encodeURIComponent(pageUrl)}&limit=${cap}`,
         90000,
       );
-      const items = Array.isArray(data.items) ? data.items : [];
-      if (items.length) {
-        return items.slice(0, cap).map((entry) => ({ ...entry, url: entry.url || WATCH_URL(entry.id) }));
-      }
+      if (keep(data.items) >= cap) return collected;
     } catch {
       // Fall through to the title search.
     }
     const title = String(item?.title || '').trim();
-    if (!title) return [];
+    if (!title || collected.length >= cap) return collected;
     try {
       const data = await engineJson(`/api/search?q=${encodeURIComponent(title)}&limit=${cap + 1}`, 60000);
-      const items = Array.isArray(data.items) ? data.items : [];
-      return items
-        .filter((entry) => entry?.id && entry.id !== id && entry.title)
-        .slice(0, cap)
-        .map((entry) => ({ ...entry, url: entry.url || WATCH_URL(entry.id) }));
+      keep(data.items);
     } catch {
-      return [];
+      // Keep what we have.
     }
+    return collected;
   },
 
   /**
@@ -1221,23 +1355,84 @@ export const downloader = {
     if (!pageUrl) throw new Error('Este resultado no tiene un enlace reproducible.');
     const plugin = newPipe();
     if (plugin) {
+      // YouTube (2026-12) serves picture and sound apart, and sometimes
+      // refuses one extractor and not the other. Each source is tried, what
+      // this WebView can decode is preferred, and the reasons are kept in
+      // the error because it is the only thing the reader has to act on.
+      const problems = [];
+      const pick = (info) => {
+        const muxed = bestMuxed(info);
+        if (muxed && browserCanPlay(muxed.mime)) return { src: muxed.url, kind: 'video' };
+        // Picture and sound as two streams: the WebView plays both at once
+        // and the screen keeps them in sync, so nothing is downloaded in
+        // full before the first frame.
+        const videoOnly = bestVideoOnly(info);
+        const audio = bestAudioStream(info);
+        if (videoOnly && audio && browserCanPlay(videoOnly.mime) && browserCanPlay(audio.mime)) {
+          // The formats travel with the answer so a failed playback can say
+          // what it tried, instead of a broken box nobody can explain.
+          return {
+            kind: 'video',
+            videoSrc: videoOnly.url,
+            audioSrc: audio.url,
+            videoMeta: [videoOnly.height ? `${videoOnly.height}p` : '', videoOnly.mime, videoOnly.ytFormatId ? `itag ${videoOnly.ytFormatId}` : ''].filter(Boolean).join(' · '),
+            audioMeta: [audio.mime, audio.ytFormatId ? `itag ${audio.ytFormatId}` : ''].filter(Boolean).join(' · '),
+            poster: item?.thumbnail || '',
+          };
+        }
+        return null;
+      };
+      // YouTube throttles a busy IP for a moment and answers LOGIN_REQUIRED
+      // ("confirm you're not a bot") or 429; the same call a second later
+      // succeeds. A short retry turns that refusal into a playback instead
+      // of an error screen the reader has to close and reopen.
+      const transient = (error) =>
+        /LOGIN_REQUIRED|not a bot|429|too many|temporar|timed? ?out|timeout|socket|reset|econn|failed to fetch|http 403/i.test(
+          String(error?.message || error),
+        );
+      const withRetry = async(run, attempts = 3) => {
+        let last;
+        for (let attempt = 1; attempt <= attempts; attempt++) {
+          try {
+            return await run();
+          } catch (error) {
+            last = error;
+            if (attempt === attempts || !transient(error)) break;
+            await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+          }
+        }
+        throw last;
+      };
       if (id) {
         try {
-          const stream = bestMuxed(await plugin.info({ id }));
-          if (stream) return { src: stream.url, kind: 'video' };
-        } catch {
-          // Next source.
+          const picked = pick(await withRetry(() => sharedInfo(plugin, id)));
+          if (picked) return picked;
+          problems.push('NewPipe: sin formato que este reproductor entienda');
+        } catch (error) {
+          problems.push(`NewPipe: ${shortError(error)}`);
         }
       }
       if (plugin.ytInfo) {
         try {
-          const stream = bestMuxed(await plugin.ytInfo({ url: pageUrl }));
-          if (stream) return { src: stream.url, kind: 'video' };
-        } catch {
-          // Next source.
+          const picked = pick(await withRetry(() => plugin.ytInfo({ url: pageUrl })));
+          if (picked) return picked;
+          problems.push('yt-dlp: sin formato que este reproductor entienda');
+        } catch (error) {
+          problems.push(`yt-dlp: ${shortError(error)}`);
         }
       }
-      throw new Error('No se encontró un formato reproducible con sonido para este vídeo.');
+      // Nothing extracted plays as it arrives: yt-dlp downloads it and
+      // FFmpeg turns it into one compatible MP4 (the APK ships both).
+      if (plugin.ytDownload && !(Number(item?.duration) > PLAYBACK_MAX_SECONDS)) {
+        try {
+          const prepared = await preparePlayableFile(plugin, pageUrl, id);
+          if (prepared) return prepared;
+          problems.push('yt-dlp: no se pudo preparar el archivo');
+        } catch (error) {
+          problems.push(`preparación: ${shortError(error)}`);
+        }
+      }
+      throw new Error(`No se encontró un formato reproducible con sonido. ${problems.join(' · ')}`);
     }
     if (await engineHealth()) {
       const query = new URLSearchParams({
@@ -1253,15 +1448,30 @@ export const downloader = {
     throw new Error('Activa el motor (npm run engine) o usa la APK para reproducir este vídeo.');
   },
 
+  /**
+   * One MP4 prepared by yt-dlp + FFmpeg for a video whose streams the
+   * player cannot use as they arrive (cached per video).
+   */
+  async preparePlayable(item) {
+    const plugin = newPipe();
+    if (!plugin?.ytDownload) throw new Error('Preparar el vídeo necesita la APK.');
+    const text = String(item?.url || item?.sourceUrl || '').trim();
+    const id = item?.id || parseYouTubeId(text);
+    const pageUrl = /^https?:\/\//i.test(text) ? text : id ? WATCH_URL(id) : '';
+    if (!pageUrl) throw new Error('Este resultado no tiene un enlace reproducible.');
+    return preparePlayableFile(plugin, pageUrl, id);
+  },
+
   /** Queues one download; the pump starts it when a slot is free. */
   startDownload(info, choice) {
     const plugin = newPipe();
     const id = entryId();
     const isHd = choice.kind === 'hd';
     const isMp3 = Boolean(choice.audioFormat);
-    // A yt-dlp job runs in its own process, so it cannot be held; HD pairs and
-    // direct stream URLs flow through our own loop and can.
-    const usesYtProcess = Boolean(choice.ytFormatId) && !isHd;
+    // A yt-dlp job runs in its own process, so it cannot be held; HD pairs
+    // with direct URLs and plain stream URLs flow through our own loop and
+    // can. MP3 conversions and format pairs are yt-dlp jobs too.
+    const usesYtProcess = isMp3 || Boolean(choice.ytFormatId || choice.ytPair);
     const pausable = !plugin || !usesYtProcess;
     const ext = isMp3 ? choice.audioFormat : isHd ? 'mp4' : extFor(choice.mime, choice.kind);
     const baseName = sanitizeFileName(info.title);

@@ -638,7 +638,7 @@ export const HomeScreen = () => {
     // in the in-app browser on the APK, a new tab on the web.
     const site = SITE_SEARCH[source];
     if (site) {
-      openExternal(site(text));
+      void openSiteSearch(site(text));
       return;
     }
     const submitted = recordSearch({
@@ -744,13 +744,31 @@ export const HomeScreen = () => {
   };
   let source = 'todo';
 
-  const openExternal = (url) => {
+  // The site tabs search on the site itself. On the APK the in-app browser
+  // hands back the last page (or the media file it played), so the link comes
+  // back to the field and is analyzed; on the web it just opens a new tab.
+  const openSiteSearch = async(url) => {
     if (!url) return;
-    if (newPipe()?.openBrowser) {
-      downloader.openBrowser(url).catch (() => {});
+    const plugin = newPipe();
+    if (!plugin?.openBrowser) {
+      window.open(url, '_blank', 'noopener');
       return;
     }
-    window.open(url, '_blank', 'noopener');
+    try {
+      const picked = await downloader.openBrowser(url);
+      const found = picked?.media || picked?.url;
+      if (!found) return;
+      urlText = found;
+      homeState.urlText = found;
+      urlField.setValue?. (found);
+      paintSourceTabs();
+      void analyze(found);
+    } catch (error) {
+      if (/cancel/i.test(String(error?.message || ''))) return;
+      errorText = String(error?.message || error);
+      homeState.errorText = errorText;
+      paintStatus();
+    }
   };
 
   const sourceRowHost = Row({ width: 'max-content', gap: 8 });
@@ -762,7 +780,8 @@ export const HomeScreen = () => {
           source = item.id;
           paintSourceTabs();
           const query = String(urlText || '').trim();
-          if (query && !busy) void runSearch(query);
+          // A site tab waits for the send action; the extractor tabs search now.
+          if (query && !busy && !SITE_SEARCH[item.id]) void runSearch(query);
         }),
       ),
     });

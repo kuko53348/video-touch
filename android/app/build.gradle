@@ -42,9 +42,10 @@ dependencies {
     implementation project(':capacitor-android')
     // NewPipe Extractor: YouTube (and SoundCloud, Bandcamp, PeerTube) in Java.
     implementation "com.github.TeamNewPipe:NewPipeExtractor:v0.27.1"
-    // yt-dlp for the sites NewPipe does not cover. Library only: no FFmpeg
-    // artifact, so HD is merged by the native mux() and there is no MP3.
+    // yt-dlp for the sites NewPipe does not cover, with its FFmpeg for MP3
+    // conversion and merges the native mux() cannot carry.
     implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"
+    implementation "io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

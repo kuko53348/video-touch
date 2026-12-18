@@ -48,12 +48,32 @@ const json = (res, status, payload) => {
   res.end(body);
 };
 
-const runYtDlp = async(args, timeout = 60000) => {
+// YouTube's web client needs a JS challenge solver that a plain yt-dlp
+// install often lacks ("Signature solving failed", 403, "Requested format is
+// not available"). The android client still hands out direct URLs, so a
+// failed YouTube run is retried once with it instead of surfacing the error.
+const YOUTUBE_URL = /(?:youtube\.com|youtu\.be)/i;
+const youtubeFallback = (args) =>
+  args.some((arg) => YOUTUBE_URL.test(String(arg)))
+    ? ['--extractor-args', 'youtube:player_client=android', ...args]
+    : null;
+
+const runYtDlpOnce = async(args, timeout) => {
   const { stdout } = await execFileAsync(YTDLP, [...args, '--no-warnings'], {
     maxBuffer: MAX_BUFFER,
     timeout,
   });
   return stdout;
+};
+
+const runYtDlp = async(args, timeout = 60000) => {
+  try {
+    return await runYtDlpOnce(args, timeout);
+  } catch (error) {
+    const fallback = youtubeFallback(args);
+    if (!fallback) throw error;
+    return await runYtDlpOnce(fallback, timeout);
+  }
 };
 
 /**
@@ -80,7 +100,7 @@ const setJob = (id, percent) => {
  * for (one for a single file/MP3, two for a video+audio pair): each stream's
  * 0..100% becomes an equal slice of the whole.
  */
-const runYtDlpWithProgress = (args, timeout, jobId, phases = 1) =>
+const spawnYtDlpWithProgress = (args, timeout, jobId, phases) =>
   new Promise((resolve, reject) => {
     const child = spawn(
       YTDLP,
@@ -130,6 +150,16 @@ const runYtDlpWithProgress = (args, timeout, jobId, phases = 1) =>
       }
     });
   });
+
+const runYtDlpWithProgress = async(args, timeout, jobId, phases = 1) => {
+  try {
+    return await spawnYtDlpWithProgress(args, timeout, jobId, phases);
+  } catch (error) {
+    const fallback = youtubeFallback(args);
+    if (!fallback) throw error;
+    return await spawnYtDlpWithProgress(fallback, timeout, jobId, phases);
+  }
+};
 
 /** Cached: the binary must exist before the app believes the engine works. */
 let versionCache = null;
@@ -328,9 +358,16 @@ const mergeDownload = async(res, url, selector, name, contentType, jobId = '') =
     args.push(url);
     const phases = String(selector || '').includes('+') ? 2 : 1;
     await runYtDlpWithProgress(args, 900000, jobId, phases);
-    const file = readdirSync(dir)
+    // A retried run can leave fragments from the first attempt in the temp
+    // dir: prefer the finished muxed file, never a .part or a bare fragment.
+    const files = readdirSync(dir)
       .map((entry) => path.join(dir, entry))
-      .find((entry) => statSync(entry).isFile());
+      .filter((entry) => statSync(entry).isFile() && !/\.(part|ytdl)$/.test(entry));
+    const file =
+      files.find((entry) => path.basename(entry) === 'media.mp4') ||
+      files.find((entry) => path.basename(entry) === 'media.webm') ||
+      files.find((entry) => !/\.f\d+\./.test(path.basename(entry))) ||
+      files[0];
     if (!file) throw new Error('yt-dlp no creó el archivo');
     const size = statSync(file).size;
     const headers = {

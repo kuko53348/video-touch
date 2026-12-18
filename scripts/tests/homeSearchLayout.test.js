@@ -45,7 +45,7 @@ test('the YouTube tab is gone and the search offers source tabs below the field'
     source,
     /downloader\.searchSource\(submitted\.query, source === 'channels' \? 'channels' : 'playlists'\)/,
   );
-  assert.match(source, /const site = SITE_SEARCH\[source\][\s\S]*?openExternal\(site\(text\)\)/);
+  assert.match(source, /const site = SITE_SEARCH\[source\][\s\S]*?void openSiteSearch\(site\(text\)\)/);
 });
 test('a channel opens inside the app with its videos', () => {
   assert.match(cards, /\.channel\(item\.url\)/);

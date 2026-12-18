@@ -1,6 +1,41 @@
 # Status
 
-**Doing:** Video Touch (Snaptube-style downloader) phase 2; on-device E2E pending a USB-connected phone. The native APK is NewPipe-only (8.9 MB). Home is one centered hero (brand, subtitle, one pill `Input` with `iconLeft:'download'` + `iconRight:'search'`), no label, no paste button, no outer box.
+# Session 2026-12-18 · tarde (latest: read this first)
+## Session 2026-12-18 · noche (sugerencias)
+
+- Suggestions: related() now shares one NewPipe info() with the player (promise cache), paints each source as it arrives (info ~1 s → 20, search ~0.6 s → +20, radio mix ~28 s → 573 entries), cap 100; VideoScreen asks 100 and repaints incrementally.
+- The RD radio mix is the only source that reaches 80-100, and it takes ~28-33 s on the phone; the first 20-40 rows show in 1-3 s.
+- Phone install blocked: MIUI cancels adb installs (INSTALL_FAILED_USER_RESTRICTED) until "Instalar vía USB" is enabled; the app was uninstalled from the phone per the owner's choice, so it must be installed again.
+
+**Done (web verified on localhost:9090 + engine :8787):**
+- Player: ONE media element when the stream is muxed (web merge, muxed NewPipe) - the two-element split asked the same merge URL twice and the second never played. Split stays for native video-only + audio.
+- Slider echoes programmatic `update({ value })` through `onPress`: the clock repaint was seeking the audio ~4x/s (72 seeks in 15 s measured). `paintClock` guards its paints with `paintingSeek`. Never update a Slider whose `onPress` seeks.
+- Picture drift: correct only past 1 s and at most once per 4 s (a seek discards the buffer: eager correction IS the stutter); the ended→rejoin loop is bounded.
+- Verified in the browser: single-element play (1 s per second, 0 seeks), audio-only round trip (disc spins, sound keeps going, picture back), split-stream simulation (two merge URLs): 0 seeks/stalls, drift steady at 0.1 s.
+
+**Warning:** `git checkout -- src/data/downloader.js` discarded the session's uncommitted downloader work. Rebuilt from `www/src/app.js` (the built bundle) guided by `scripts/tests/downloader-formats.test.js` - all tests green again. Never checkout a file that holds session work; the www bundle is the only backup.
+
+**Pending:** native split test on the phone (adb c6d3c34d61a3 was disconnected; the debug APK is rebuilt with everything). Remove `debuggable true` from android/app/build.gradle before the signed release.
+
+---
+
+# Earlier session 2026-12-18
+
+**Doing:** the video page of the APK on the owner's phone (Redmi Note 11, adb serial c6d3c34d61a3), driven over CDP (`debuggable true` is STILL set in `android/app/build.gradle` release → **remove it and rebuild the signed APK before delivering**).
+
+**Works now (verified on the phone):**
+- Fixed video page: player + title + action bar stay, only the suggestions scroll; YouTube-shaped skeleton (16:9 player, 160x90 rows).
+- Suggestions come from NewPipe's `info().related` → 1–2 s (was 15–30 s via the yt-dlp radio mix). yt-dlp stays as the fallback.
+- Playback: YouTube serves no muxed streams, so the page plays picture + sound as two synced elements (hidden `Audio` follows the `Video`); MP4/M4A is ranked before WebM/Opus; HLS manifests are never handed to the player.
+- Audio-only mode (headphones, module-level so it survives changing songs): spinning vinyl disc built from the cover (grooves + label + spindle hole), blurred cover behind it, long custom bar (play, clock, Slider seek) with no bg of its own. Tap disc = play/pause.
+- Autoplay preference in Ajustes (`src/data/playerPrefs.js`, off by default); the player's error line names the stream, the media error and the network state, then tries one yt-dlp + FFmpeg prepared MP4.
+- Download formats: NewPipe streams now expose `ytFormatId` (itag); pairs with direct URLs merge natively, HLS goes through yt-dlp; `scripts/tests/downloader-formats.test.js` proves audio / muxed / pair / MP3 routing (25/25 green).
+
+**Known limits:** YouTube answers LOGIN_REQUIRED or 403 per video/IP; the bundled yt-dlp (2025.11.12) gets 403 on some videos, so the prepared-MP4 rescue and MP3 do not always work.
+
+**Next:** check the audio-mode paint (a screenshot showed the disc missing once; the DOM probe could not confirm because the page changed under it), rerun the four-format device test (it never completed: reinstalls killed it mid-run), then remove the debuggable flag, rebuild the signed APK and update this note.
+
+**Older state (kept for context):** Video Touch (Snaptube-style downloader) phase 2. Home is one centered hero (brand, subtitle, one pill `Input` with `iconLeft:'download'` + `iconRight:'search'`), no label, no paste button, no outer box.
 
 **Done and verified:**
 - Separate app in this directory (package com.fletbox.video.touch), linked to the local framework checkout. Single-input Home: tabs on top (Buscar/YouTube/Música/Más), brand in the middle, one pill field (link or search, circular button decides), paste button, shared-link intake, genre chips, trending host.

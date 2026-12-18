@@ -1,13 +1,5 @@
 # Android emulator (Pixel_10a)
 
-- AVDs ya existen en `~/.android/avd` (Pixel_10a, Medium_Tablet); el binario del
-  emulador está en `<SDK>/emulator/emulator` y el SDK en
-  `~/Library/Android/sdk`. Sin display en este entorno: lanzar con
-  `-no-window -gpu swiftshader_indirect -no-audio -no-boot-anim`, `ANDROID_HOME`
-  apuntando al SDK, adb de `<SDK>/platform-tools`.
-- El APK de debug (`android/app/build/outputs/apk/debug/app-debug.apk`) se
-  recompila al tocar el código y ya incluye el `www`; el de `apk_signed/` está
-  desactualizado hasta rebuild.
-- `capacitor.config.json` fija `androidScheme: https`: el WebView carga del
-  servidor local en `https://localhost/...` (peticiones en logcat a ese host),
-  así que un 404 de `config.json` es esperado offline.
+- What: the virtual phone is usable for structure and extraction, NOT for playback: the emulator's AOSP WebView fails every googlevideo stream with `MEDIA_ELEMENT_ERROR: Format error` (error 4, networkState 3) because YouTube's URLs require range requests (`rqh=1`), while the same WebView decodes local AAC/H.264 fine and can reach the host. The physical phone plays them.
+- Why: verified 2026-12-18 - fresh <audio> with the URL fails the same way, data-URI AAC/H.264 play, no-cors fetch resolves. Also: YouTube may answer LOGIN_REQUIRED to anonymous access from the Mac's IP (the phone on mobile data is not blocked).
+- How to apply: use the emulator to check extraction, player structure and UI wiring; test real playback on the owner's phone. Boot: `~/Library/Android/sdk/emulator/emulator -avd Pixel_10a -no-window -no-audio -gpu swiftshader_indirect`, CDP via `adb forward tcp:9223 localabstract:webview_devtools_remote_<pid>`.
