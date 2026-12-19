@@ -994,7 +994,9 @@ export const HomeScreen = () => {
       searchItems.length > 0 ||
       (mode === 'youtube' && trendingItems.length > 0) ||
       mode === 'musica';
-    bodyArea.update({ justifyContent: hasContent ? 'flex-start' : 'center' });
+    // Empty state: the hero sits a little above the true center (the
+    // padding pulls the centered content up by half its height).
+    bodyArea.update({ justifyContent: hasContent ? 'flex-start' : 'center', paddingBottom: hasContent ? 0 : 96 });
     scrollContent.update({ visible: hasContent });
     const compactHero = mode === 'buscar' && (hasSearched || searchItems.length > 0 || Boolean(playlist));
     brandTitle.update({ visible: !compactHero });

@@ -17,7 +17,10 @@ test('search input stays with the hero and the body changes from centered to res
   );
   assert.match(source, /const bodyArea = Column\([\s\S]*?justifyContent: 'center'[\s\S]*?children: \[heroArea, scrollContent\]/);
   assert.match(source, /const scrollContent = Column\([\s\S]*?overflow: 'auto'[\s\S]*?children: \[[\s\S]*?searchHost/);
-  assert.match(source, /bodyArea\.update\(\{ justifyContent: hasContent \? 'flex-start' : 'center' \}\)/);
+  assert.match(
+    source,
+    /bodyArea\.update\(\{ justifyContent: hasContent \? 'flex-start' : 'center', paddingBottom: hasContent \? 0 : 96 \}\)/,
+  );
   assert.match(source, /children: \[tabsHost, bodyArea\]/);
   assert.doesNotMatch(source, /position: 'sticky'/);
 });
