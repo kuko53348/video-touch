@@ -354,3 +354,9 @@ findings back.
 | 2026-12-19T01:02:42.561Z | video-touch | ✗ | tests | TEST_SUITE_FAILED |
 | 2026-12-19T01:03:16.683Z | video-touch | ✓ | — | — |
 | 2026-12-19T01:07:44.015Z | video-touch | ✓ | — | — |
+| 2026-12-19T01:24:30.378Z | video-touch | ✓ | — | — |
+| 2026-12-19T01:52:37.466Z | video-touch | ✗ | api | MISSING_EXPORT |
+| 2026-12-19T01:53:01.735Z | video-touch | ✗ | api | MISSING_EXPORT |
+| 2026-12-19T01:53:21.420Z | video-touch | ✗ | api | MISSING_EXPORT |
+| 2026-12-19T01:53:43.836Z | video-touch | ✗ | api | MISSING_EXPORT |
+| 2026-12-19T01:55:08.419Z | video-touch | ✓ | — | — |
