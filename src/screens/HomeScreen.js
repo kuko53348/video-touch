@@ -183,6 +183,12 @@ export const HomeScreen = () => {
   const historyFab = FloatingActionButton({
     id: 'home-search-history',
     icon: 'search',
+    // Small on purpose: it is a shortcut to the history, not the screen's
+    // main action (the input already is). Explicit sizes, not `mini`: the
+    // default FAB was still 64px on the phone.
+    width: 48,
+    height: 48,
+    iconSize: 22,
     backgroundColor: colors.primary,
     foregroundColor: colors.onPrimary,
     position: 'absolute',
