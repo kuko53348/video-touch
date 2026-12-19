@@ -1004,7 +1004,6 @@ export const VideoScreen = () => {
                     }),
                     FloatingActionButton({
                         icon: 'arrow_back',
-                        mini: true,
                         position: 'absolute',
                         top: 12,
                         left: 12,
